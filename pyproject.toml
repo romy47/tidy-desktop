@@ -1,0 +1,28 @@
+[project]
+name = "tidy-desktop"
+version = "0.0.0"
+description = "A private AI that understands your Downloads and Desktop, answers questions about your files, and suggests cleanups you approve."
+readme = "README.md"
+authors = [{ name = "Sebastian Gomes" }]
+requires-python = ">=3.12"
+dependencies = []
+
+[project.scripts]
+tidy-desktop = "tidy_desktop:main"
+
+[dependency-groups]
+dev = ["pytest>=8", "ruff>=0.8"]
+
+[build-system]
+requires = ["uv_build>=0.13.13,<0.14.0"]
+build-backend = "uv_build"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
