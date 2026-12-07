@@ -8,7 +8,10 @@ about your files, and accept its cleanup suggestions only when you want to.
 Requires [uv](https://docs.astral.sh/uv/).
 
 ```bash
-uv sync
-uv run pytest
-uv run ruff check .
+uv sync       # install Python and dependencies
+make run      # start the API at http://127.0.0.1:8000
+make check    # lint, type-check and test (same as CI)
+make fix      # auto-format and fix lint issues
 ```
+
+Swagger UI: http://127.0.0.1:8000/docs

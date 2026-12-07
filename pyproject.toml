@@ -16,6 +16,7 @@ tidy-desktop = "tidy_desktop:main"
 
 [dependency-groups]
 dev = [
+    "httpx2>=2.18.0",
     "mypy>=2.4.1",
     "pytest>=8",
     "ruff>=0.8",
@@ -34,6 +35,7 @@ select = ["E", "F", "I", "B", "UP", "SIM"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+addopts = ["--import-mode=importlib"]
 
 [tool.mypy]
 strict = true
