@@ -1,4 +1,4 @@
-.PHONY: check-all fix lint type-check test check
+.PHONY: fix-check fix lint type-check test check
 
 fix:
 	uv run ruff format .
@@ -16,4 +16,4 @@ test:
 
 check: lint type-check test
 
-check-all: fix check
+fix-check: fix check
