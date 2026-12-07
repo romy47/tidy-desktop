@@ -1,4 +1,7 @@
-.PHONY: fix-check fix lint type-check test check
+.PHONY: run fix-check fix lint type-check test check
+
+run:
+	uv run uvicorn tidy_desktop.app:app --reload
 
 fix:
 	uv run ruff format .
