@@ -14,4 +14,4 @@ make check    # lint, type-check and test (same as CI)
 make fix      # auto-format and fix lint issues
 ```
 
-Interactive API docs (Swagger UI) are at http://127.0.0.1:8000/docs while the server runs.
+Swagger UI: http://127.0.0.1:8000/docs
