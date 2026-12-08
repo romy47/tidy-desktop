@@ -6,8 +6,10 @@ readme = "README.md"
 authors = [{ name = "Sebastian Gomes" }]
 requires-python = ">=3.12"
 dependencies = [
+    "alembic>=1.20.1",
     "fastapi>=0.165.2",
     "pydantic>=2.14.4",
+    "sqlalchemy>=2.1.10",
     "uvicorn>=0.55.0",
 ]
 
@@ -40,3 +42,6 @@ addopts = ["--import-mode=importlib"]
 [tool.mypy]
 strict = true
 files = ["src", "tests"]
+# Name test modules by their folder (tests.files.test_router), so same-named files don't clash.
+mypy_path = "src"
+explicit_package_bases = true
