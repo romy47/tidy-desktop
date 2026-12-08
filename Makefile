@@ -1,7 +1,16 @@
-.PHONY: run fix-check fix lint type-check test check
+.PHONY: run migrate migration fix-check fix lint type-check test check
 
-run:
+run: migrate
 	uv run uvicorn tidy_desktop.app:app --reload
+
+# Apply all pending migrations to the database.
+migrate:
+	uv run alembic upgrade head
+
+# Generate a new migration from model changes: make migration m="add tags table"
+migration:
+	@test -n "$(m)" || { echo 'Usage: make migration m="add mime_type to files"'; exit 1; }
+	uv run alembic revision --autogenerate -m "$(m)"
 
 fix:
 	uv run ruff format .
