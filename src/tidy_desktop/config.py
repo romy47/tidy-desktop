@@ -21,13 +21,13 @@ class Settings(BaseSettings):
     # Which backend get_llm_client() returns.
     llm_provider: Literal["anthropic", "ollama"] = "anthropic"
     llm_timeout_seconds: float = 60.0
-    llm_max_retries: int = 2
 
-    # Only required when llm_provider is "anthropic". SecretStr keeps it out of logs and reprs.
+    # Anthropic-specific settings
+    llm_max_retries: int = 2
     anthropic_api_key: SecretStr | None = None
     anthropic_model: str = "claude-haiku-5-5"
 
-    # Same variable name the Ollama CLI uses.
+    # Ollama-specific settings
     ollama_host: str = "http://localhost:11434"
     ollama_model: str = "gemma4:e4b"
 
