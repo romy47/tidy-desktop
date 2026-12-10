@@ -13,3 +13,6 @@ build/
 *.sqlite3
 .DS_Store
 .ipynb_checkpoints/
+
+# Output of make fake-files
+/fake_downloads*
