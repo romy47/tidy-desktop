@@ -7,8 +7,11 @@ authors = [{ name = "Sebastian Gomes" }]
 requires-python = ">=3.12"
 dependencies = [
     "alembic>=1.20.1",
+    "anthropic>=2.18.0",
     "fastapi>=0.165.2",
+    "ollama>=0.6.5",
     "pydantic>=2.14.4",
+    "pydantic-settings>=2.16.4",
     "sqlalchemy>=2.1.10",
     "uvicorn>=0.55.0",
 ]
@@ -37,7 +40,8 @@ select = ["E", "F", "I", "B", "UP", "SIM"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = ["--import-mode=importlib"]
+addopts = ["--import-mode=importlib", "-m", "not live"]
+markers = ["live: calls a real LLM provider (run with: uv run pytest -m live)"]
 
 [tool.mypy]
 strict = true

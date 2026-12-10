@@ -1,0 +1,44 @@
+"""Provider-neutral types shared by every LLM client."""
+
+from typing import Literal, Protocol
+
+from pydantic import BaseModel, ConfigDict
+
+
+class Message(BaseModel):
+    """A chat message. The system prompt is passed separately."""
+
+    model_config = ConfigDict(frozen=True)
+
+    role: Literal["user", "assistant"]
+    content: str
+
+
+class LLMResponse(BaseModel):
+    """Provider-neutral result of one LLM call."""
+
+    model_config = ConfigDict(frozen=True)
+
+    text: str
+    provider: str
+    model: str
+    input_tokens: int
+    output_tokens: int
+    cost_usd: float | None
+    latency_ms: float
+    stop_reason: str | None  # raw provider value, e.g. "end_turn" or "stop"
+
+
+class LLMClient(Protocol):
+    """Common interface for LLM providers."""
+
+    # TODO: add complete_structured() returning a Pydantic model (typed JSON output)
+    # TODO: add stream() yielding text chunks as they arrive
+
+    async def complete(
+        self,
+        messages: list[Message],
+        *,
+        system: str | None = None,
+        max_tokens: int = 1024,
+    ) -> LLMResponse: ...
