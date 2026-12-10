@@ -1,4 +1,4 @@
-"""Write a Doc to disk as a pdf, png, jpg, eml or csv file."""
+"""Write a Doc to disk in any of the formats. Office formats live in office.py."""
 
 import csv
 import random
@@ -14,9 +14,9 @@ from reportlab.graphics.shapes import Drawing
 from reportlab.lib.pagesizes import LETTER
 from reportlab.pdfgen.canvas import Canvas
 
-from tools.fake_files.content import Doc
+from tools.fake_files.content import WATERMARK, Doc
+from tools.fake_files.office import render_docx, render_pptx, render_xlsx
 
-WATERMARK = "SAMPLE · TEST DATA"
 # Where each column of a row starts: on a PDF page, and on an image from the text's left edge.
 PDF_COLUMNS = [72, 220, 460]
 IMAGE_COLUMNS = [0, 200, 520]
@@ -34,6 +34,12 @@ def render(doc: Doc, path: Path, fmt: str, when: datetime, rng: random.Random) -
         render_eml(doc, path, when)
     elif fmt == "csv":
         render_csv(doc, path)
+    elif fmt == "docx":
+        render_docx(doc, path)
+    elif fmt == "xlsx":
+        render_xlsx(doc, path)
+    elif fmt == "pptx":
+        render_pptx(doc, path)
     else:
         raise ValueError(f"no renderer for format {fmt!r}")
 

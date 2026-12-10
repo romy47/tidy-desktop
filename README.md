@@ -40,7 +40,8 @@ Alembic diffs them against the database and writes migrations to `migrations/ver
 ### Fake test files
 
 `tools/fake_files/` fills a folder with fake receipts, invoices, bills, bank statements, payslips,
-boarding passes, hotel and car bookings, event tickets, screenshots, photos and nested folders, so
+boarding passes, hotel and car bookings, event tickets, Word files, spreadsheets, slide decks,
+resumes, screenshots, photos and nested folders, so
 the explorer has something to classify. Each category lists only the formats it really shows up in
 (a receipt can be a PDF, a screenshot, a photo or an email). The right answer for
 every file goes in a manifest next to the folder.

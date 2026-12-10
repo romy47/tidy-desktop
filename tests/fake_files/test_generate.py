@@ -1,6 +1,7 @@
 """The fake file generator writes what its manifest says, and only realistic pairs."""
 
 import csv
+import zipfile
 from datetime import datetime
 from email import message_from_bytes
 from pathlib import Path
@@ -57,7 +58,11 @@ def test_files_open_as_their_format(tmp_path: Path, entries: list[ManifestEntry]
             assert message_from_bytes(path.read_bytes())["Subject"]
         elif entry.format == "csv":
             with path.open(newline="") as file:
-                assert next(csv.reader(file)) == ["Date", "Description", "Amount"]
+                assert len(next(csv.reader(file))) >= 2  # a header with columns
+        elif entry.format in ("docx", "xlsx", "pptx"):
+            # Office files are zip archives with a list of their parts inside.
+            with zipfile.ZipFile(path) as archive:
+                assert "[Content_Types].xml" in archive.namelist()
 
 
 def test_refuses_a_folder_that_is_not_empty(tmp_path: Path) -> None:

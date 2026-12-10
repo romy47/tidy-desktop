@@ -7,7 +7,7 @@ from typing import NotRequired, TypedDict
 
 from faker import Faker
 
-from tools.fake_files import content, money, photos, travel
+from tools.fake_files import content, documents, money, photos, travel
 
 
 class Category(TypedDict):
@@ -32,9 +32,13 @@ CATEGORIES: dict[str, Category] = {
     "hotel_booking": {"formats": ["pdf", "png", "eml"], "content": travel.hotel_booking},
     "car_rental": {"formats": ["pdf", "eml"], "content": travel.car_rental},
     "event_ticket": {"formats": ["pdf", "png"], "content": travel.event_ticket},
+    "word_document": {"formats": ["docx", "pdf"], "content": documents.word_document},
+    "spreadsheet": {"formats": ["xlsx", "csv"], "content": documents.spreadsheet},
+    "slide_deck": {"formats": ["pptx", "pdf"], "content": documents.slide_deck},
+    "resume": {"formats": ["docx", "pdf"], "content": documents.resume},
     "screenshot": {"formats": ["png"], "content": content.screenshot},
     "photo": {"formats": ["jpg"], "writer": photos.write_photo},
     "nested_folder": {"formats": ["folder"]},
 }
 
-# TODO: add the other 48 categories from the list, a few at a time
+# TODO: add the other 44 categories from the list, a few at a time

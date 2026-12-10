@@ -6,6 +6,9 @@ from datetime import datetime
 from faker import Faker
 from pydantic import BaseModel, ConfigDict
 
+# Stamped on every document, so nothing can pass for a real one.
+WATERMARK = "SAMPLE · TEST DATA"
+
 
 class Doc(BaseModel):
     """The text of one fake document, ready for any renderer."""
