@@ -7,11 +7,17 @@ from ollama import AsyncClient
 
 from tidy_desktop.config import Settings
 from tidy_desktop.llm.anthropic_client import AnthropicClient
+from tidy_desktop.llm.observers import LoggingObserver, ObservedLLMClient
 from tidy_desktop.llm.ollama_client import OllamaClient
 from tidy_desktop.llm.types import LLMClient
 
 
 def get_llm_client(settings: Settings) -> LLMClient:
+    """LLMClient for the configured provider, with every call logged."""
+    return ObservedLLMClient(_provider_client(settings), observers=[LoggingObserver()])
+
+
+def _provider_client(settings: Settings) -> LLMClient:
     """LLMClient for the configured provider with timeout and retries applied."""
     match settings.llm_provider:
         case "anthropic":

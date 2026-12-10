@@ -3,6 +3,7 @@ import json
 from typing import Any
 
 import httpx2
+import pytest
 from anthropic import AsyncAnthropic
 
 from tidy_desktop.llm.anthropic_client import AnthropicClient
@@ -51,6 +52,8 @@ def test_maps_the_api_response() -> None:
     assert response.output_tokens == 5
     assert response.stop_reason == "end_turn"
     assert response.latency_ms >= 0
+    # haiku: 12 * $0.10 + 5 * $0.50 per million tokens
+    assert response.cost_usd == pytest.approx(0.0000037)
 
 
 def test_sends_model_messages_and_system() -> None:

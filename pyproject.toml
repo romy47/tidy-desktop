@@ -40,7 +40,8 @@ select = ["E", "F", "I", "B", "UP", "SIM"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = ["--import-mode=importlib"]
+addopts = ["--import-mode=importlib", "-m", "not live"]
+markers = ["live: calls a real LLM provider (run with: uv run pytest -m live)"]
 
 [tool.mypy]
 strict = true
