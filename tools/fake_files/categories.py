@@ -21,7 +21,6 @@ class Category(TypedDict):
 
 
 # Only realistic pairs: a boarding pass can be a PDF or a screenshot, never an mp3.
-# The "folder" format is built by generate.py out of the other categories.
 CATEGORIES: dict[str, Category] = {
     "receipt": {"formats": ["pdf", "png", "jpg", "eml"], "content": money.receipt},
     "invoice": {"formats": ["pdf", "eml"], "content": money.invoice},
@@ -38,7 +37,10 @@ CATEGORIES: dict[str, Category] = {
     "resume": {"formats": ["docx", "pdf"], "content": documents.resume},
     "screenshot": {"formats": ["png"], "content": content.screenshot},
     "photo": {"formats": ["jpg"], "writer": photos.write_photo},
+    # The last three have no content or writer: generate.py builds them from the others.
     "nested_folder": {"formats": ["folder"]},
+    "archive": {"formats": ["zip", "tar.gz", "7z"]},
+    "partial_download": {"formats": ["crdownload", "part"]},
 }
 
-# TODO: add the other 44 categories from the list, a few at a time
+# TODO: add the other 42 categories from the list, a few at a time

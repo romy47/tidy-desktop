@@ -15,9 +15,10 @@ def main() -> None:
     parser.add_argument("--out", type=Path, default=Path("fake_downloads"))
     parser.add_argument("--count", type=int, default=150, help="top-level files and folders")
     parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument("--duplicates", type=float, default=0.1, help="share of files to copy")
     args = parser.parse_args()
 
-    entries = generate(args.out, args.count, args.seed, now=datetime.now())
+    entries = generate(args.out, args.count, args.seed, datetime.now(), args.duplicates)
 
     # Outside the folder, so the explorer never scans its own answer key.
     manifest = args.out.with_name(f"{args.out.name}.manifest.json")
@@ -25,6 +26,7 @@ def main() -> None:
 
     for category, n in sorted(Counter(entry.category for entry in entries).items()):
         print(f"{n:4} {category}")
+    print(f"{sum(entry.duplicate_of is not None for entry in entries):4} of those are duplicates")
     print(f"{len(entries)} items in {args.out}, labels in {manifest}")
 
 

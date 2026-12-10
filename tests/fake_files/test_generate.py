@@ -1,11 +1,13 @@
 """The fake file generator writes what its manifest says, and only realistic pairs."""
 
 import csv
+import tarfile
 import zipfile
 from datetime import datetime
 from email import message_from_bytes
 from pathlib import Path
 
+import py7zr
 import pytest
 from PIL import Image
 
@@ -63,6 +65,29 @@ def test_files_open_as_their_format(tmp_path: Path, entries: list[ManifestEntry]
             # Office files are zip archives with a list of their parts inside.
             with zipfile.ZipFile(path) as archive:
                 assert "[Content_Types].xml" in archive.namelist()
+
+
+def test_duplicates_match_their_original(tmp_path: Path, entries: list[ManifestEntry]) -> None:
+    root = tmp_path / "downloads"
+    copies = [entry for entry in entries if entry.duplicate_of]
+    assert copies
+    for copy in copies:
+        assert copy.duplicate_of is not None
+        assert (root / copy.path).read_bytes() == (root / copy.duplicate_of).read_bytes()
+
+
+def test_archives_hold_files(tmp_path: Path, entries: list[ManifestEntry]) -> None:
+    for entry in entries:
+        path = tmp_path / "downloads" / entry.path
+        if entry.format == "zip":
+            with zipfile.ZipFile(path) as archive:
+                assert archive.namelist()
+        elif entry.format == "tar.gz":
+            with tarfile.open(path) as archive:
+                assert archive.getnames()
+        elif entry.format == "7z":
+            with py7zr.SevenZipFile(path) as archive:
+                assert archive.getnames()
 
 
 def test_refuses_a_folder_that_is_not_empty(tmp_path: Path) -> None:
