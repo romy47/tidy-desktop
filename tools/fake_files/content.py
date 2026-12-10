@@ -1,5 +1,6 @@
 """What a fake document says. How it looks on disk lives in render.py."""
 
+from collections.abc import Sequence
 from datetime import datetime
 
 from faker import Faker
@@ -8,11 +9,6 @@ from pydantic import BaseModel, ConfigDict
 # Made-up names, so nothing looks like it came from a real company.
 AIRLINES = ["Example Air", "Sample Airways", "Placeholder Airlines", "Fictional Jet"]
 AIRPORTS = ["YVR", "YYZ", "JFK", "LHR", "CDG", "LIS", "NRT", "SFO", "DXB", "SYD"]
-PAID_WITH = "VISA **** 4242 (test card)"
-ITEMS = [
-    "Coffee beans", "USB-C cable", "Notebook", "Phone case", "Desk lamp", "Water bottle",
-    "Headphones", "T-shirt", "Batteries", "Plant pot", "Sandwich", "Paper towels",
-]  # fmt: skip
 
 
 class Doc(BaseModel):
@@ -23,35 +19,10 @@ class Doc(BaseModel):
     stem: str  # file name without extension, used by the pdf and eml formats
     title: str
     subtitle: str = ""
-    rows: list[tuple[str, str]]
+    rows: Sequence[tuple[str, ...]]  # usually (label, value); tables can have more columns
+    header: tuple[str, ...] | None = None  # column names of the table rows, for csv
     footer: str = ""
     code: str | None = None  # data for a QR code or barcode, e.g. on a boarding pass
-
-
-def receipt(fake: Faker, when: datetime) -> Doc:
-    """A shop receipt with a few items and a total."""
-    store = fake.company()
-    order = fake.random_int(10000, 99999)
-    items = [
-        (name, round(fake.random.uniform(2, 80), 2))
-        for name in fake.random.sample(ITEMS, fake.random_int(2, 5))
-    ]
-    subtotal = sum(price for _, price in items)
-    tax = round(subtotal * 0.12, 2)
-    rows = [(name, f"${price:.2f}") for name, price in items]
-    rows += [
-        ("Subtotal", f"${subtotal:.2f}"),
-        ("Tax", f"${tax:.2f}"),
-        ("Total", f"${subtotal + tax:.2f}"),
-        ("Paid with", PAID_WITH),
-    ]
-    return Doc(
-        stem=f"Receipt-{order}",
-        title="Receipt",
-        subtitle=store,
-        rows=rows,
-        footer=f"Order #{order} · {when:%b %d, %Y %H:%M}",
-    )
 
 
 def boarding_pass(fake: Faker, when: datetime) -> Doc:

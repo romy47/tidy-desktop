@@ -1,5 +1,6 @@
 """The fake file generator writes what its manifest says, and only realistic pairs."""
 
+import csv
 from datetime import datetime
 from email import message_from_bytes
 from pathlib import Path
@@ -15,7 +16,7 @@ NOW = datetime(2026, 12, 1, 12, 0)
 
 @pytest.fixture
 def entries(tmp_path: Path) -> list[ManifestEntry]:
-    return generate(tmp_path / "downloads", count=20, seed=1, now=NOW)
+    return generate(tmp_path / "downloads", count=30, seed=1, now=NOW)
 
 
 def test_every_manifest_path_exists(tmp_path: Path, entries: list[ManifestEntry]) -> None:
@@ -40,7 +41,7 @@ def test_formats_are_ones_the_category_allows(entries: list[ManifestEntry]) -> N
 
 
 def test_same_seed_gives_same_files(tmp_path: Path, entries: list[ManifestEntry]) -> None:
-    again = generate(tmp_path / "again", count=20, seed=1, now=NOW)
+    again = generate(tmp_path / "again", count=30, seed=1, now=NOW)
     assert again == entries
 
 
@@ -54,6 +55,9 @@ def test_files_open_as_their_format(tmp_path: Path, entries: list[ManifestEntry]
             assert path.read_bytes().startswith(b"%PDF")
         elif entry.format == "eml":
             assert message_from_bytes(path.read_bytes())["Subject"]
+        elif entry.format == "csv":
+            with path.open(newline="") as file:
+                assert next(csv.reader(file)) == ["Date", "Description", "Amount"]
 
 
 def test_refuses_a_folder_that_is_not_empty(tmp_path: Path) -> None:

@@ -1,5 +1,6 @@
-"""Write a Doc to disk as a pdf, png, jpg or eml file."""
+"""Write a Doc to disk as a pdf, png, jpg, eml or csv file."""
 
+import csv
 import random
 from datetime import datetime
 from email.message import EmailMessage
@@ -16,6 +17,9 @@ from reportlab.pdfgen.canvas import Canvas
 from tools.fake_files.content import Doc
 
 WATERMARK = "SAMPLE · TEST DATA"
+# Where each column of a row starts: on a PDF page, and on an image from the text's left edge.
+PDF_COLUMNS = [72, 220, 460]
+IMAGE_COLUMNS = [0, 200, 520]
 
 
 def render(doc: Doc, path: Path, fmt: str, when: datetime, rng: random.Random) -> None:
@@ -28,6 +32,8 @@ def render(doc: Doc, path: Path, fmt: str, when: datetime, rng: random.Random) -
         render_paper_photo(doc, path, rng)
     elif fmt == "eml":
         render_eml(doc, path, when)
+    elif fmt == "csv":
+        render_csv(doc, path)
     else:
         raise ValueError(f"no renderer for format {fmt!r}")
 
@@ -52,11 +58,10 @@ def render_pdf(doc: Doc, path: Path) -> None:
     pdf.setFont("Helvetica", 14)
     pdf.drawString(72, y - 24, doc.subtitle)
     y -= 72
-    for label, value in doc.rows:
-        pdf.setFont("Helvetica-Bold", 11)
-        pdf.drawString(72, y, label)
-        pdf.setFont("Helvetica", 11)
-        pdf.drawString(220, y, value)
+    for row in doc.rows:
+        for x, cell in zip(PDF_COLUMNS, row, strict=False):
+            pdf.setFont("Helvetica-Bold" if x == PDF_COLUMNS[0] else "Helvetica", 11)
+            pdf.drawString(x, y, cell)
         y -= 20
     if doc.code:
         qr = QrCodeWidget(doc.code)
@@ -109,10 +114,28 @@ def render_eml(doc: Doc, path: Path, when: datetime) -> None:
     message["Subject"] = f"Your {doc.title.lower()} from {doc.subtitle}"
     message["Date"] = format_datetime(when)
     lines = [doc.title, doc.subtitle, ""]
-    lines += [f"{label}: {value}" if label else value for label, value in doc.rows]
+    lines += [_plain_row(row) for row in doc.rows]
     lines += ["", doc.footer, "", WATERMARK]
     message.set_content("\n".join(lines))
     path.write_bytes(bytes(message))
+
+
+def render_csv(doc: Doc, path: Path) -> None:
+    """A spreadsheet export of the doc's table rows, e.g. bank transactions."""
+    if doc.header is None:
+        raise ValueError(f"{doc.stem} has no table header to export")
+    with path.open("w", newline="") as file:
+        writer = csv.writer(file)
+        writer.writerow(doc.header)
+        # Only the table rows, and not the header again if the doc also shows it as a row.
+        writer.writerows(r for r in doc.rows if len(r) == len(doc.header) and r != doc.header)
+
+
+def _plain_row(row: tuple[str, ...]) -> str:
+    """A row as one line of plain text: "Total: $12.00", or columns spaced apart."""
+    if len(row) == 2:
+        return f"{row[0]}: {row[1]}" if row[0] else row[1]
+    return "    ".join(cell for cell in row if cell)
 
 
 def _font(size: int) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
@@ -121,13 +144,13 @@ def _font(size: int) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
 
 
 def _draw_text(draw: ImageDraw.ImageDraw, doc: Doc, left: int, top: int) -> None:
-    """Title, subtitle, label/value rows and footer, top to bottom."""
+    """Title, subtitle, rows and footer, top to bottom."""
     draw.text((left, top), doc.title, fill="#1c1c1e", font=_font(40))
     draw.text((left, top + 52), doc.subtitle, fill="#48484a", font=_font(24))
     y = top + 110
-    for label, value in doc.rows:
-        draw.text((left, y), label, fill="#1c1c1e", font=_font(20))
-        draw.text((left + 200, y), value, fill="#3a3a3c", font=_font(20))
+    for row in doc.rows:
+        for offset, cell in zip(IMAGE_COLUMNS, row, strict=False):
+            draw.text((left + offset, y), cell, fill="#1c1c1e", font=_font(20))
         y += 34
     draw.text((left, y + 20), doc.footer, fill="#8e8e93", font=_font(16))
 

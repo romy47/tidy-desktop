@@ -7,7 +7,7 @@ from typing import NotRequired, TypedDict
 
 from faker import Faker
 
-from tools.fake_files import content, photos
+from tools.fake_files import content, money, photos
 
 
 class Category(TypedDict):
@@ -23,11 +23,15 @@ class Category(TypedDict):
 # Only realistic pairs: a boarding pass can be a PDF or a screenshot, never an mp3.
 # The "folder" format is built by generate.py out of the other categories.
 CATEGORIES: dict[str, Category] = {
-    "receipt": {"formats": ["pdf", "png", "jpg", "eml"], "content": content.receipt},
+    "receipt": {"formats": ["pdf", "png", "jpg", "eml"], "content": money.receipt},
+    "invoice": {"formats": ["pdf", "eml"], "content": money.invoice},
+    "utility_bill": {"formats": ["pdf", "png", "eml"], "content": money.utility_bill},
+    "bank_statement": {"formats": ["pdf", "csv"], "content": money.bank_statement},
+    "payslip": {"formats": ["pdf", "jpg"], "content": money.payslip},
     "boarding_pass": {"formats": ["pdf", "png", "eml"], "content": content.boarding_pass},
     "screenshot": {"formats": ["png"], "content": content.screenshot},
     "photo": {"formats": ["jpg"], "writer": photos.write_photo},
     "nested_folder": {"formats": ["folder"]},
 }
 
-# TODO: add the other 55 categories from the list, a few at a time
+# TODO: add the other 51 categories from the list, a few at a time
