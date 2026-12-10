@@ -6,10 +6,6 @@ from datetime import datetime
 from faker import Faker
 from pydantic import BaseModel, ConfigDict
 
-# Made-up names, so nothing looks like it came from a real company.
-AIRLINES = ["Example Air", "Sample Airways", "Placeholder Airlines", "Fictional Jet"]
-AIRPORTS = ["YVR", "YYZ", "JFK", "LHR", "CDG", "LIS", "NRT", "SFO", "DXB", "SYD"]
-
 
 class Doc(BaseModel):
     """The text of one fake document, ready for any renderer."""
@@ -23,34 +19,6 @@ class Doc(BaseModel):
     header: tuple[str, ...] | None = None  # column names of the table rows, for csv
     footer: str = ""
     code: str | None = None  # data for a QR code or barcode, e.g. on a boarding pass
-
-
-def boarding_pass(fake: Faker, when: datetime) -> Doc:
-    """A boarding pass with a scannable-looking code."""
-    airline = fake.random_element(AIRLINES)
-    origin, destination = fake.random.sample(AIRPORTS, 2)
-    passenger = fake.name().upper()
-    flight = f"{airline[:2].upper()}{fake.random_int(100, 999)}"
-    booking = fake.bothify("??????", letters="ABCDEFGHJKLMNPQRSTUVWXYZ")
-    seat = f"{fake.random_int(1, 40)}{fake.random_element('ABCDEF')}"
-    return Doc(
-        stem=f"BoardingPass_{booking}",
-        title="Boarding Pass",
-        subtitle=airline,
-        rows=[
-            ("Passenger", passenger),
-            ("Flight", flight),
-            ("From", origin),
-            ("To", destination),
-            ("Date", f"{when:%d %b %Y}"),
-            ("Boarding", f"{when:%H:%M}"),
-            ("Gate", f"{fake.random_element('ABCDE')}{fake.random_int(1, 40)}"),
-            ("Seat", seat),
-            ("Booking ref", booking),
-        ],
-        footer="Gate closes 20 minutes before departure",
-        code=f"M1{passenger.replace(' ', '/')} E{booking} {origin}{destination}{flight} {seat}",
-    )
 
 
 def screenshot(fake: Faker, when: datetime) -> Doc:
