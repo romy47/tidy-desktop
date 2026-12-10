@@ -1,4 +1,4 @@
-.PHONY: run migrate migration fix-check fix lint type-check test check
+.PHONY: run migrate migration fake-files fix-check fix lint type-check test check
 
 run: migrate
 	uv run uvicorn tidy_desktop.app:app --reload
@@ -11,6 +11,10 @@ migrate:
 migration:
 	@test -n "$(m)" || { echo 'Usage: make migration m="add mime_type to files"'; exit 1; }
 	uv run alembic revision --autogenerate -m "$(m)"
+
+# Generate a fake Downloads folder for testing: make fake-files count=30
+fake-files:
+	uv run python -m tools.fake_files --count $(or $(count),150)
 
 fix:
 	uv run ruff format .

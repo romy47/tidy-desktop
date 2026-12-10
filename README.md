@@ -36,3 +36,18 @@ Alembic diffs them against the database and writes migrations to `migrations/ver
 1. Edit the model.
 2. Run `make migration m="add mime_type to files"` and review the generated file.
 3. Run `make migrate` to apply it (`make run` does this too).
+
+### Fake test files
+
+`tools/fake_files/` fills a folder with fake receipts, boarding passes, screenshots, photos and
+nested folders, so the explorer has something to classify. Each category lists only the formats it
+really shows up in (a receipt can be a PDF, a screenshot, a photo or an email). The right answer for
+every file goes in a manifest next to the folder.
+
+```bash
+make fake-files            # 150 items in fake_downloads/, labels in fake_downloads.manifest.json
+make fake-files count=30
+```
+
+Everything is fake: made-up companies, `example.com` addresses, the 4242 test card, and a
+"SAMPLE · TEST DATA" stamp on every document.

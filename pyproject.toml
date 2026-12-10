@@ -21,10 +21,14 @@ tidy-desktop = "tidy_desktop:main"
 
 [dependency-groups]
 dev = [
+    "faker>=40.69.0",
     "httpx2>=2.18.0",
     "mypy>=2.4.1",
+    "pillow>=13.0.0",
     "pytest>=8",
+    "reportlab>=5.1.3",
     "ruff>=0.8",
+    "types-reportlab>=5.1.0.20261204",
 ]
 
 [build-system]
@@ -40,12 +44,13 @@ select = ["E", "F", "I", "B", "UP", "SIM"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["."]  # lets tests import tools.fake_files
 addopts = ["--import-mode=importlib", "-m", "not live"]
 markers = ["live: calls a real LLM provider (run with: uv run pytest -m live)"]
 
 [tool.mypy]
 strict = true
-files = ["src", "tests"]
+files = ["src", "tests", "tools"]
 # Name test modules by their folder (tests.files.test_router), so same-named files don't clash.
 mypy_path = "src"
 explicit_package_bases = true

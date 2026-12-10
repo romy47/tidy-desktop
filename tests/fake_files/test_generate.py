@@ -1,0 +1,62 @@
+"""The fake file generator writes what its manifest says, and only realistic pairs."""
+
+from datetime import datetime
+from email import message_from_bytes
+from pathlib import Path
+
+import pytest
+from PIL import Image
+
+from tools.fake_files.categories import CATEGORIES
+from tools.fake_files.generate import ManifestEntry, generate
+
+NOW = datetime(2026, 12, 1, 12, 0)
+
+
+@pytest.fixture
+def entries(tmp_path: Path) -> list[ManifestEntry]:
+    return generate(tmp_path / "downloads", count=20, seed=1, now=NOW)
+
+
+def test_every_manifest_path_exists(tmp_path: Path, entries: list[ManifestEntry]) -> None:
+    for entry in entries:
+        assert (tmp_path / "downloads" / entry.path).exists(), entry.path
+
+
+def test_every_file_on_disk_has_a_label(tmp_path: Path, entries: list[ManifestEntry]) -> None:
+    root = tmp_path / "downloads"
+    on_disk = {p.relative_to(root).as_posix() for p in root.rglob("*") if p.is_file()}
+    labelled = {entry.path for entry in entries if entry.format != "folder"}
+    assert on_disk == labelled
+
+
+def test_every_category_shows_up(entries: list[ManifestEntry]) -> None:
+    assert {entry.category for entry in entries} == set(CATEGORIES)
+
+
+def test_formats_are_ones_the_category_allows(entries: list[ManifestEntry]) -> None:
+    for entry in entries:
+        assert entry.format in CATEGORIES[entry.category]["formats"], entry
+
+
+def test_same_seed_gives_same_files(tmp_path: Path, entries: list[ManifestEntry]) -> None:
+    again = generate(tmp_path / "again", count=20, seed=1, now=NOW)
+    assert again == entries
+
+
+def test_files_open_as_their_format(tmp_path: Path, entries: list[ManifestEntry]) -> None:
+    for entry in entries:
+        path = tmp_path / "downloads" / entry.path
+        if entry.format in ("png", "jpg"):
+            with Image.open(path) as image:
+                assert image.format == {"png": "PNG", "jpg": "JPEG"}[entry.format]
+        elif entry.format == "pdf":
+            assert path.read_bytes().startswith(b"%PDF")
+        elif entry.format == "eml":
+            assert message_from_bytes(path.read_bytes())["Subject"]
+
+
+def test_refuses_a_folder_that_is_not_empty(tmp_path: Path) -> None:
+    (tmp_path / "keep-me.txt").write_text("hi")
+    with pytest.raises(FileExistsError):
+        generate(tmp_path, count=1, seed=1, now=NOW)

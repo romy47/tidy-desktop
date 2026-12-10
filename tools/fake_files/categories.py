@@ -1,0 +1,33 @@
+"""Every fake category, and the formats it really shows up in."""
+
+from collections.abc import Callable
+from datetime import datetime
+from pathlib import Path
+from typing import NotRequired, TypedDict
+
+from faker import Faker
+
+from tools.fake_files import content, photos
+
+
+class Category(TypedDict):
+    """One category. A TypedDict is a plain dict that mypy can still check."""
+
+    formats: list[str]
+    # Document categories make a Doc, and render.py draws it in the chosen format.
+    content: NotRequired[Callable[[Faker, datetime], content.Doc]]
+    # Everything else writes its own file.
+    writer: NotRequired[Callable[[Faker, Path, str, datetime], None]]
+
+
+# Only realistic pairs: a boarding pass can be a PDF or a screenshot, never an mp3.
+# The "folder" format is built by generate.py out of the other categories.
+CATEGORIES: dict[str, Category] = {
+    "receipt": {"formats": ["pdf", "png", "jpg", "eml"], "content": content.receipt},
+    "boarding_pass": {"formats": ["pdf", "png", "eml"], "content": content.boarding_pass},
+    "screenshot": {"formats": ["png"], "content": content.screenshot},
+    "photo": {"formats": ["jpg"], "writer": photos.write_photo},
+    "nested_folder": {"formats": ["folder"]},
+}
+
+# TODO: add the other 55 categories from the list, a few at a time

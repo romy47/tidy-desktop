@@ -1,0 +1,143 @@
+"""Write a Doc to disk as a pdf, png, jpg or eml file."""
+
+import random
+from datetime import datetime
+from email.message import EmailMessage
+from email.utils import format_datetime
+from pathlib import Path
+
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
+from reportlab.graphics import renderPDF
+from reportlab.graphics.barcode.qr import QrCodeWidget
+from reportlab.graphics.shapes import Drawing
+from reportlab.lib.pagesizes import LETTER
+from reportlab.pdfgen.canvas import Canvas
+
+from tools.fake_files.content import Doc
+
+WATERMARK = "SAMPLE · TEST DATA"
+
+
+def render(doc: Doc, path: Path, fmt: str, when: datetime, rng: random.Random) -> None:
+    """Write doc to path in the given format."""
+    if fmt == "pdf":
+        render_pdf(doc, path)
+    elif fmt == "png":
+        render_screen(doc, path)
+    elif fmt == "jpg":
+        render_paper_photo(doc, path, rng)
+    elif fmt == "eml":
+        render_eml(doc, path, when)
+    else:
+        raise ValueError(f"no renderer for format {fmt!r}")
+
+
+def render_pdf(doc: Doc, path: Path) -> None:
+    """A one-page PDF, like one a website lets you download."""
+    width, height = LETTER
+    pdf = Canvas(str(path), pagesize=LETTER)
+    pdf.setTitle(f"{doc.title} - {doc.subtitle}")
+
+    pdf.saveState()
+    pdf.setFillGray(0.9)
+    pdf.setFont("Helvetica-Bold", 54)
+    pdf.translate(width / 2, height / 2)
+    pdf.rotate(35)
+    pdf.drawCentredString(0, 0, WATERMARK)
+    pdf.restoreState()
+
+    y = height - 72
+    pdf.setFont("Helvetica-Bold", 24)
+    pdf.drawString(72, y, doc.title)
+    pdf.setFont("Helvetica", 14)
+    pdf.drawString(72, y - 24, doc.subtitle)
+    y -= 72
+    for label, value in doc.rows:
+        pdf.setFont("Helvetica-Bold", 11)
+        pdf.drawString(72, y, label)
+        pdf.setFont("Helvetica", 11)
+        pdf.drawString(220, y, value)
+        y -= 20
+    if doc.code:
+        qr = QrCodeWidget(doc.code)
+        drawing = Drawing(140, 140)
+        drawing.add(qr)
+        renderPDF.draw(drawing, pdf, 72, y - 160)
+    pdf.setFont("Helvetica-Oblique", 9)
+    pdf.drawString(72, 54, doc.footer)
+    pdf.save()
+
+
+def render_screen(doc: Doc, path: Path) -> None:
+    """A screenshot of the doc open in an app window."""
+    image = Image.new("RGB", (1440, 900), "#e8e8ed")
+    draw = ImageDraw.Draw(image)
+    draw.rounded_rectangle((120, 80, 1320, 840), radius=14, fill="white", outline="#c7c7cc")
+    draw.rectangle((121, 81, 1319, 130), fill="#f2f2f7")
+    for i, color in enumerate(["#ff5f57", "#febc2e", "#28c840"]):  # window buttons
+        draw.ellipse((145 + i * 26, 97, 161 + i * 26, 113), fill=color)
+    draw.text((720, 105), doc.title, fill="#3a3a3c", font=_font(18), anchor="mm")
+    _draw_text(draw, doc, left=170, top=160)
+    if doc.code:
+        _draw_barcode(draw, doc.code, left=170, top=640)
+    draw.text((1300, 820), WATERMARK, fill="#d1d1d6", font=_font(16), anchor="rs")
+    image.save(path)
+
+
+def render_paper_photo(doc: Doc, path: Path, rng: random.Random) -> None:
+    """A phone photo of the doc printed on paper and lying on a table."""
+    paper = Image.new("RGB", (800, 1100), "#faf7f0")
+    draw = ImageDraw.Draw(paper)
+    _draw_text(draw, doc, left=60, top=60)
+    if doc.code:
+        _draw_barcode(draw, doc.code, left=60, top=860)
+    draw.text((400, 1070), WATERMARK, fill="#d8d4cc", font=_font(18), anchor="ms")
+
+    table = Image.new("RGB", (1200, 1600), rng.choice(["#5b4636", "#3d3d3d", "#8a7560"]))
+    paper = paper.rotate(rng.uniform(-6, 6), expand=True, fillcolor=table.getpixel((0, 0)))
+    table.paste(paper, ((1200 - paper.width) // 2, (1600 - paper.height) // 2))
+    table = table.filter(ImageFilter.GaussianBlur(1.2))  # phone cameras are never quite sharp
+    table.save(path, quality=85)
+
+
+def render_eml(doc: Doc, path: Path, when: datetime) -> None:
+    """An email saved from a mail app, e.g. an order confirmation."""
+    message = EmailMessage()
+    # example.com is reserved for examples, so these addresses can never reach anyone.
+    message["From"] = f"{doc.subtitle} <no-reply@example.com>"
+    message["To"] = "you@example.com"
+    message["Subject"] = f"Your {doc.title.lower()} from {doc.subtitle}"
+    message["Date"] = format_datetime(when)
+    lines = [doc.title, doc.subtitle, ""]
+    lines += [f"{label}: {value}" if label else value for label, value in doc.rows]
+    lines += ["", doc.footer, "", WATERMARK]
+    message.set_content("\n".join(lines))
+    path.write_bytes(bytes(message))
+
+
+def _font(size: int) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
+    """Pillow's built-in font, so no font files are needed."""
+    return ImageFont.load_default(size=size)
+
+
+def _draw_text(draw: ImageDraw.ImageDraw, doc: Doc, left: int, top: int) -> None:
+    """Title, subtitle, label/value rows and footer, top to bottom."""
+    draw.text((left, top), doc.title, fill="#1c1c1e", font=_font(40))
+    draw.text((left, top + 52), doc.subtitle, fill="#48484a", font=_font(24))
+    y = top + 110
+    for label, value in doc.rows:
+        draw.text((left, y), label, fill="#1c1c1e", font=_font(20))
+        draw.text((left + 200, y), value, fill="#3a3a3c", font=_font(20))
+        y += 34
+    draw.text((left, y + 20), doc.footer, fill="#8e8e93", font=_font(16))
+
+
+def _draw_barcode(draw: ImageDraw.ImageDraw, code: str, left: int, top: int) -> None:
+    """Bars that look like a boarding pass barcode. They don't scan."""
+    rng = random.Random(code)  # same code, same bars
+    x = left
+    while x < left + 520:
+        width = rng.choice([2, 2, 4, 6])
+        if rng.random() < 0.5:
+            draw.rectangle((x, top, x + width - 1, top + 120), fill="black")
+        x += width
