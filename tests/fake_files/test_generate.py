@@ -61,6 +61,9 @@ def test_files_open_as_their_format(tmp_path: Path, entries: list[ManifestEntry]
         elif entry.format == "csv":
             with path.open(newline="") as file:
                 assert len(next(csv.reader(file))) >= 2  # a header with columns
+        elif entry.format in ("ics", "vcf"):
+            first_line = {"ics": "BEGIN:VCALENDAR", "vcf": "BEGIN:VCARD"}[entry.format]
+            assert path.read_text().splitlines()[0] == first_line
         elif entry.format in ("docx", "xlsx", "pptx"):
             # Office files are zip archives with a list of their parts inside.
             with zipfile.ZipFile(path) as archive:

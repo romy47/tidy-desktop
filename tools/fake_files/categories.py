@@ -7,7 +7,7 @@ from typing import NotRequired, TypedDict
 
 from faker import Faker
 
-from tools.fake_files import content, documents, money, photos, travel
+from tools.fake_files import admin, content, documents, money, photos, travel
 
 
 class Category(TypedDict):
@@ -35,6 +35,11 @@ CATEGORIES: dict[str, Category] = {
     "spreadsheet": {"formats": ["xlsx", "csv"], "content": documents.spreadsheet},
     "slide_deck": {"formats": ["pptx", "pdf"], "content": documents.slide_deck},
     "resume": {"formats": ["docx", "pdf"], "content": documents.resume},
+    "id_scan": {"formats": ["jpg", "pdf"], "content": admin.id_scan},
+    "tax_form": {"formats": ["pdf", "jpg"], "content": admin.tax_form},
+    "contract": {"formats": ["pdf", "docx"], "content": admin.contract},
+    "calendar_invite": {"formats": ["ics", "eml"], "content": admin.calendar_invite},
+    "contact_card": {"formats": ["vcf"], "content": admin.contact_card},
     "screenshot": {"formats": ["png"], "content": content.screenshot},
     "photo": {"formats": ["jpg"], "writer": photos.write_photo},
     # The last three have no content or writer: generate.py builds them from the others.
@@ -43,4 +48,4 @@ CATEGORIES: dict[str, Category] = {
     "partial_download": {"formats": ["crdownload", "part"]},
 }
 
-# TODO: add the other 42 categories from the list, a few at a time
+# TODO: add the other 37 categories from the list, a few at a time

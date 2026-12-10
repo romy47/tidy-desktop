@@ -22,6 +22,7 @@ class Doc(BaseModel):
     header: tuple[str, ...] | None = None  # column names of the table rows, for csv
     footer: str = ""
     code: str | None = None  # data for a QR code or barcode, e.g. on a boarding pass
+    paper_size: tuple[int, int] = (800, 1100)  # pixels in a jpg photo; an ID card is wide
 
 
 def screenshot(fake: Faker, when: datetime) -> Doc:

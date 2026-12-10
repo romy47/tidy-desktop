@@ -2,7 +2,7 @@
 
 import csv
 import random
-from datetime import datetime
+from datetime import datetime, timedelta
 from email.message import EmailMessage
 from email.utils import format_datetime
 from pathlib import Path
@@ -34,6 +34,10 @@ def render(doc: Doc, path: Path, fmt: str, when: datetime, rng: random.Random) -
         render_eml(doc, path, when)
     elif fmt == "csv":
         render_csv(doc, path)
+    elif fmt == "ics":
+        render_ics(doc, path, when)
+    elif fmt == "vcf":
+        render_vcf(doc, path)
     elif fmt == "docx":
         render_docx(doc, path)
     elif fmt == "xlsx":
@@ -97,12 +101,13 @@ def render_screen(doc: Doc, path: Path) -> None:
 
 def render_paper_photo(doc: Doc, path: Path, rng: random.Random) -> None:
     """A phone photo of the doc printed on paper and lying on a table."""
-    paper = Image.new("RGB", (800, 1100), "#faf7f0")
+    width, height = doc.paper_size
+    paper = Image.new("RGB", (width, height), "#faf7f0")
     draw = ImageDraw.Draw(paper)
     _draw_text(draw, doc, left=60, top=60)
     if doc.code:
-        _draw_barcode(draw, doc.code, left=60, top=860)
-    draw.text((400, 1070), WATERMARK, fill="#d8d4cc", font=_font(18), anchor="ms")
+        _draw_barcode(draw, doc.code, left=60, top=height - 240)
+    draw.text((width // 2, height - 30), WATERMARK, fill="#d8d4cc", font=_font(18), anchor="ms")
 
     table = Image.new("RGB", (1200, 1600), rng.choice(["#5b4636", "#3d3d3d", "#8a7560"]))
     paper = paper.rotate(rng.uniform(-6, 6), expand=True, fillcolor=table.getpixel((0, 0)))
@@ -135,6 +140,48 @@ def render_csv(doc: Doc, path: Path) -> None:
         writer.writerow(doc.header)
         # Only the table rows, and not the header again if the doc also shows it as a row.
         writer.writerows(r for r in doc.rows if len(r) == len(doc.header) and r != doc.header)
+
+
+def render_ics(doc: Doc, path: Path, when: datetime) -> None:
+    """A one-hour calendar event, the file a meeting invite attaches."""
+    where = next((row[1] for row in doc.rows if row[0] == "Where"), "")
+    notes = [_plain_row(row) for row in doc.rows if row[0] not in ("When", "Where")]
+    description = "\n".join([*notes, WATERMARK])
+    lines = [
+        "BEGIN:VCALENDAR",
+        "VERSION:2.0",
+        "PRODID:-//tidy-desktop//fake files//EN",
+        "BEGIN:VEVENT",
+        f"UID:{doc.stem}-{when:%Y%m%dT%H%M%S}@example.com",
+        f"DTSTART:{when:%Y%m%dT%H%M%S}",
+        f"DTEND:{when + timedelta(hours=1):%Y%m%dT%H%M%S}",
+        f"SUMMARY:{doc.title}",
+        f"ORGANIZER;CN={doc.subtitle}:mailto:organiser@example.com",
+        f"LOCATION:{_ics_text(where)}",
+        f"DESCRIPTION:{_ics_text(description)}",
+        "END:VEVENT",
+        "END:VCALENDAR",
+    ]
+    path.write_text("\r\n".join(lines) + "\r\n", newline="")  # the format wants CRLF line ends
+
+
+def render_vcf(doc: Doc, path: Path) -> None:
+    """A contact card: the title is the person, the subtitle their company."""
+    first, _, last = doc.title.partition(" ")
+    fields = {"Phone": "TEL;TYPE=CELL", "Email": "EMAIL", "Address": "ADR;TYPE=HOME"}
+    lines = ["BEGIN:VCARD", "VERSION:3.0", f"N:{last};{first};;;", f"FN:{doc.title}"]
+    if doc.subtitle:
+        lines.append(f"ORG:{doc.subtitle}")
+    for label, value in (row for row in doc.rows if row[0] in fields):
+        # An address has seven parts; the street goes third.
+        lines.append(f"{fields[label]}:{';;' + value + ';;;;' if label == 'Address' else value}")
+    lines += [f"NOTE:{WATERMARK}", "END:VCARD"]
+    path.write_text("\r\n".join(lines) + "\r\n", newline="")
+
+
+def _ics_text(text: str) -> str:
+    """Escape commas, semicolons and line breaks, as calendar files require."""
+    return text.replace("\\", "\\\\").replace(",", "\\,").replace(";", "\\;").replace("\n", "\\n")
 
 
 def _plain_row(row: tuple[str, ...]) -> str:
