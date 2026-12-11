@@ -29,7 +29,7 @@ class OllamaClient(LLMClient):
             [] if system is None else [{"role": "system", "content": system}]
         )
         params += [m.model_dump() for m in messages]
-
+        started_at = time.time()
         start = time.perf_counter()
         response = await self._sdk.chat(
             model=self._model,
@@ -48,4 +48,6 @@ class OllamaClient(LLMClient):
             cost_usd=0.0,  # runs locally
             latency_ms=latency_ms,
             stop_reason=response.done_reason,
+            started_at=started_at,
+            finished_at=started_at + latency_ms / 1000,
         )

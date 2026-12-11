@@ -15,6 +15,8 @@ RESPONSE = LLMResponse(
     cost_usd=0.0000037,
     latency_ms=420.0,
     stop_reason="end_turn",
+    started_at=0.0,
+    finished_at=2.0,
 )
 
 
