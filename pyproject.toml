@@ -1,6 +1,6 @@
 [project]
 name = "tidy-desktop"
-version = "0.0.0"
+version = "0.1.0"
 description = "A private AI that understands your Downloads and Desktop, answers questions about your files, and suggests cleanups you approve."
 readme = "README.md"
 authors = [{ name = "Sebastian Gomes" }]
