@@ -1,5 +1,6 @@
 import asyncio
 import logging
+from uuid import UUID, uuid4
 
 import pytest
 
@@ -33,12 +34,16 @@ class StubClient(LLMClient):
 
 class RecordingObserver(LLMObserver):
     def __init__(self) -> None:
-        self.calls: list[tuple[list[Message], str | None, LLMResponse]] = []
+        self.starts: list[tuple[UUID, list[Message], str | None]] = []
+        self.calls: list[tuple[UUID, list[Message], str | None, LLMResponse]] = []
+
+    def on_start(self, call_id: UUID, messages: list[Message], system: str | None) -> None:
+        self.starts.append((call_id, messages, system))
 
     def on_complete(
-        self, messages: list[Message], system: str | None, response: LLMResponse
+        self, call_id: UUID, messages: list[Message], system: str | None, response: LLMResponse
     ) -> None:
-        self.calls.append((messages, system, response))
+        self.calls.append((call_id, messages, system, response))
 
 
 def test_observed_client_notifies_every_observer() -> None:
@@ -49,14 +54,17 @@ def test_observed_client_notifies_every_observer() -> None:
     response = asyncio.run(client.complete(messages, system="Be brief."))
 
     assert response == RESPONSE
-    assert first.calls == [(messages, "Be brief.", RESPONSE)]
+    call_id = first.starts[0][0]
+    assert first.starts == [(call_id, messages, "Be brief.")]
+    assert first.calls == [(call_id, messages, "Be brief.", RESPONSE)]
+    assert second.starts == first.starts
     assert second.calls == first.calls
 
 
 def test_logging_observer_logs_tokens_cost_and_latency(caplog: pytest.LogCaptureFixture) -> None:
     caplog.set_level(logging.INFO, logger="tidy_desktop.llm.observers")
 
-    LoggingObserver().on_complete([], None, RESPONSE)
+    LoggingObserver().on_complete(uuid4(), [], None, RESPONSE)
 
     record = caplog.records[0]
     assert "input_tokens=12 output_tokens=5 cost=$0.000004 latency_ms=420" in record.getMessage()

@@ -3,18 +3,38 @@
 from typing import assert_never
 
 from anthropic import AsyncAnthropic
+from langfuse import Langfuse
 from ollama import AsyncClient
 
 from tidy_desktop.config import Settings
 from tidy_desktop.llm.anthropic_client import AnthropicClient
-from tidy_desktop.llm.observers import LoggingObserver, ObservedLLMClient
+from tidy_desktop.llm.observers import (
+    LangfuseObserver,
+    LLMObserver,
+    LoggingObserver,
+    ObservedLLMClient,
+)
 from tidy_desktop.llm.ollama_client import OllamaClient
 from tidy_desktop.llm.types import LLMClient
 
 
+def _observers(settings: Settings) -> list[LLMObserver]:
+    """Logging always, plus Langfuse tracing when both keys are set."""
+    observers: list[LLMObserver] = [LoggingObserver()]
+    if settings.langfuse_public_key and settings.langfuse_secret_key:
+        langfuse = Langfuse(
+            public_key=settings.langfuse_public_key,
+            secret_key=settings.langfuse_secret_key.get_secret_value(),
+            base_url=settings.langfuse_base_url,
+        )
+        observers.append(LangfuseObserver(langfuse))
+    return observers
+
+
 def get_llm_client(settings: Settings) -> LLMClient:
-    """LLMClient for the configured provider, with every call logged."""
-    return ObservedLLMClient(_provider_client(settings), observers=[LoggingObserver()])
+    """LLMClient for the configured provider, logged and traced to Langfuse when keys are set."""
+    observers = _observers(settings)
+    return ObservedLLMClient(_provider_client(settings), observers=observers)
 
 
 def _provider_client(settings: Settings) -> LLMClient:
