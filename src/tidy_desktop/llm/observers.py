@@ -12,7 +12,7 @@ logger = logging.getLogger(__name__)
 
 
 class LLMObserver(Protocol):
-    """Gets called after each successful LLM call."""
+    """Gets called when each LLM call starts and completes."""
 
     def on_start(self, call_id: UUID, messages: list[Message], system: str | None) -> None: ...
 
@@ -50,7 +50,7 @@ class ObservedLLMClient(LLMClient):
     """Wraps any LLMClient and notifies observers when each call starts and completes.
 
     Used for logging, tracing, or any other side effects that need to observe. We can hold
-    multiple observers for each LLM call (e,g. one for logging, one for tracing with langfuse).
+    multiple observers for each LLM call (e.g. one for logging, one for tracing with langfuse).
     """
 
     def __init__(self, client: LLMClient, observers: list[LLMObserver]) -> None:

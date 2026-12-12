@@ -2,8 +2,8 @@ from pydantic import SecretStr
 
 from tidy_desktop.config import Settings
 from tidy_desktop.llm.anthropic_client import AnthropicClient
-from tidy_desktop.llm.factory import get_llm_client
-from tidy_desktop.llm.observers import ObservedLLMClient
+from tidy_desktop.llm.factory import _observers, get_llm_client
+from tidy_desktop.llm.observers import LangfuseObserver, LoggingObserver, ObservedLLMClient
 from tidy_desktop.llm.ollama_client import OllamaClient
 
 
@@ -27,3 +27,15 @@ def test_builds_ollama_client() -> None:
 
     assert isinstance(client, ObservedLLMClient)
     assert isinstance(client.wrapped, OllamaClient)
+
+
+def test_langfuse_tracing_only_when_keys_are_set() -> None:
+    without_keys = Settings(_env_file=None)  # type: ignore[call-arg]
+    with_keys = Settings(
+        _env_file=None,  # type: ignore[call-arg]
+        langfuse_public_key="pk-lf-test",
+        langfuse_secret_key=SecretStr("sk-lf-test"),
+    )
+
+    assert [type(o) for o in _observers(without_keys)] == [LoggingObserver]
+    assert [type(o) for o in _observers(with_keys)] == [LoggingObserver, LangfuseObserver]

@@ -26,7 +26,7 @@ class EchoClient(LLMClient):
             latency_ms=0.0,
             stop_reason="end_turn",
             started_at=0.0,
-            finished_at=2.0,
+            finished_at=0.0,
         )
 
 
