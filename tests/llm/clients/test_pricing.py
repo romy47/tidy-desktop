@@ -1,6 +1,6 @@
 import pytest
 
-from tidy_desktop.llm.pricing import cost_usd
+from tidy_desktop.llm.clients.pricing import cost_usd
 
 
 def test_prices_known_model() -> None:

@@ -3,7 +3,7 @@ import asyncio
 import pytest
 from pydantic import ValidationError
 
-from tidy_desktop.llm.types import LLMClient, LLMResponse, Message
+from tidy_desktop.llm.clients.types import LLMClient, LLMResponse, Message
 
 
 class EchoClient(LLMClient):

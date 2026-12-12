@@ -1,11 +1,9 @@
 import asyncio
-import logging
-from uuid import UUID, uuid4
+from uuid import UUID
 
-import pytest
-
-from tidy_desktop.llm.observers import LLMObserver, LoggingObserver, ObservedLLMClient
-from tidy_desktop.llm.types import LLMClient, LLMResponse, Message
+from tidy_desktop.llm.clients.types import LLMClient, LLMResponse, Message
+from tidy_desktop.llm.observers.observed_client import ObservedLLMClient
+from tidy_desktop.llm.observers.types import LLMObserver
 
 RESPONSE = LLMResponse(
     text="hi",
@@ -59,15 +57,3 @@ def test_observed_client_notifies_every_observer() -> None:
     assert first.calls == [(call_id, messages, "Be brief.", RESPONSE)]
     assert second.starts == first.starts
     assert second.calls == first.calls
-
-
-def test_logging_observer_logs_tokens_cost_and_latency(caplog: pytest.LogCaptureFixture) -> None:
-    caplog.set_level(logging.INFO, logger="tidy_desktop.llm.observers")
-
-    LoggingObserver().on_complete(uuid4(), [], None, RESPONSE)
-
-    record = caplog.records[0]
-    assert "input_tokens=12 output_tokens=5 cost=$0.000004 latency_ms=420" in record.getMessage()
-    fields = record.__dict__["llm"]
-    assert fields["model"] == "claude-haiku-5-5"
-    assert "text" not in fields

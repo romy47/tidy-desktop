@@ -5,8 +5,8 @@ import time
 from anthropic import AsyncAnthropic, omit
 from anthropic.types import AssistantMessageParam, MessageParam, UserMessageParam
 
-from tidy_desktop.llm.pricing import cost_usd
-from tidy_desktop.llm.types import LLMClient, LLMResponse, Message
+from tidy_desktop.llm.clients.pricing import cost_usd
+from tidy_desktop.llm.clients.types import LLMClient, LLMResponse, Message
 
 
 class AnthropicClient(LLMClient):

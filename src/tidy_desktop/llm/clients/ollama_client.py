@@ -5,7 +5,7 @@ from typing import Any
 
 from ollama import AsyncClient
 
-from tidy_desktop.llm.types import LLMClient, LLMResponse, Message
+from tidy_desktop.llm.clients.types import LLMClient, LLMResponse, Message
 
 
 class OllamaClient(LLMClient):

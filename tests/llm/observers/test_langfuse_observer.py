@@ -3,8 +3,8 @@ from uuid import uuid4
 
 from langfuse import Langfuse
 
-from tidy_desktop.llm.observers import LangfuseObserver
-from tidy_desktop.llm.types import LLMResponse, Message
+from tidy_desktop.llm.clients.types import LLMResponse, Message
+from tidy_desktop.llm.observers.langfuse_observer import LangfuseObserver
 
 RESPONSE = LLMResponse(
     text="travel",

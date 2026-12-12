@@ -1,10 +1,12 @@
 from pydantic import SecretStr
 
 from tidy_desktop.config import Settings
-from tidy_desktop.llm.anthropic_client import AnthropicClient
+from tidy_desktop.llm.clients.anthropic_client import AnthropicClient
+from tidy_desktop.llm.clients.ollama_client import OllamaClient
 from tidy_desktop.llm.factory import _observers, get_llm_client
-from tidy_desktop.llm.observers import LangfuseObserver, LoggingObserver, ObservedLLMClient
-from tidy_desktop.llm.ollama_client import OllamaClient
+from tidy_desktop.llm.observers.langfuse_observer import LangfuseObserver
+from tidy_desktop.llm.observers.logging_observer import LoggingObserver
+from tidy_desktop.llm.observers.observed_client import ObservedLLMClient
 
 
 def test_builds_anthropic_client() -> None:

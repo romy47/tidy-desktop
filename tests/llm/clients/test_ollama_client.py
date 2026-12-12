@@ -5,8 +5,8 @@ from typing import Any
 import httpx
 from ollama import AsyncClient
 
-from tidy_desktop.llm.ollama_client import OllamaClient
-from tidy_desktop.llm.types import LLMClient, Message
+from tidy_desktop.llm.clients.ollama_client import OllamaClient
+from tidy_desktop.llm.clients.types import LLMClient, Message
 
 API_RESPONSE: dict[str, Any] = {
     "model": "gemma4:e4b",
