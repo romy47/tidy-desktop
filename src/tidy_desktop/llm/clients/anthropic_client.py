@@ -5,8 +5,8 @@ import time
 from anthropic import AsyncAnthropic, omit
 from anthropic.types import AssistantMessageParam, MessageParam, UserMessageParam
 
-from tidy_desktop.llm.pricing import cost_usd
-from tidy_desktop.llm.types import LLMClient, LLMResponse, Message
+from tidy_desktop.llm.clients.pricing import cost_usd
+from tidy_desktop.llm.clients.types import LLMClient, LLMResponse, Message
 
 
 class AnthropicClient(LLMClient):
@@ -26,7 +26,7 @@ class AnthropicClient(LLMClient):
         max_tokens: int = 1024,
     ) -> LLMResponse:
         params = [_to_param(m) for m in messages]
-
+        started_at = time.time()
         start = time.perf_counter()
         response = await self._sdk.messages.create(
             model=self._model,
@@ -49,6 +49,8 @@ class AnthropicClient(LLMClient):
             cost_usd=cost_usd(response.model, usage.input_tokens, usage.output_tokens),
             latency_ms=latency_ms,
             stop_reason=response.stop_reason,
+            started_at=started_at,
+            finished_at=started_at + latency_ms / 1000,
         )
 
 

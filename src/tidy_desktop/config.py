@@ -31,6 +31,11 @@ class Settings(BaseSettings):
     ollama_host: str = "http://localhost:11434"
     ollama_model: str = "gemma4:e4b"
 
+    # Langfuse-specific settings
+    langfuse_public_key: str | None = None
+    langfuse_secret_key: SecretStr | None = None
+    langfuse_base_url: str | None = None
+
 
 @lru_cache
 def get_settings() -> Settings:

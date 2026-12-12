@@ -3,8 +3,8 @@ import asyncio
 import pytest
 
 from tidy_desktop.config import get_settings
+from tidy_desktop.llm.clients.types import Message
 from tidy_desktop.llm.factory import get_llm_client
-from tidy_desktop.llm.types import Message
 
 
 @pytest.mark.live

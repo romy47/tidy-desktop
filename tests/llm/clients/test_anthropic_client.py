@@ -6,8 +6,8 @@ import httpx2
 import pytest
 from anthropic import AsyncAnthropic
 
-from tidy_desktop.llm.anthropic_client import AnthropicClient
-from tidy_desktop.llm.types import LLMClient, Message
+from tidy_desktop.llm.clients.anthropic_client import AnthropicClient
+from tidy_desktop.llm.clients.types import LLMClient, Message
 
 API_RESPONSE: dict[str, Any] = {
     "id": "msg_test",

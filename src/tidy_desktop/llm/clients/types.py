@@ -27,6 +27,8 @@ class LLMResponse(BaseModel):
     cost_usd: float | None
     latency_ms: float
     stop_reason: str | None  # raw provider value, e.g. "end_turn" or "stop"
+    started_at: float  # timestamp in seconds since the epoch
+    finished_at: float  # timestamp in seconds since the epoch
 
 
 class LLMClient(Protocol):
