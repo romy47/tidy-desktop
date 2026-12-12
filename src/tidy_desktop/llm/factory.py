@@ -8,11 +8,11 @@ from ollama import AsyncClient
 
 from tidy_desktop.config import Settings
 from tidy_desktop.llm.clients.anthropic_client import AnthropicClient
+from tidy_desktop.llm.clients.observed_client import ObservedLLMClient
 from tidy_desktop.llm.clients.ollama_client import OllamaClient
 from tidy_desktop.llm.clients.types import LLMClient
 from tidy_desktop.llm.observers.langfuse_observer import LangfuseObserver
 from tidy_desktop.llm.observers.logging_observer import LoggingObserver
-from tidy_desktop.llm.observers.observed_client import ObservedLLMClient
 from tidy_desktop.llm.observers.types import LLMObserver
 
 

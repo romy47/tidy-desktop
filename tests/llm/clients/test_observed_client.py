@@ -1,8 +1,8 @@
 import asyncio
 from uuid import UUID
 
+from tidy_desktop.llm.clients.observed_client import ObservedLLMClient
 from tidy_desktop.llm.clients.types import LLMClient, LLMResponse, Message
-from tidy_desktop.llm.observers.observed_client import ObservedLLMClient
 from tidy_desktop.llm.observers.types import LLMObserver
 
 RESPONSE = LLMResponse(
