@@ -3,6 +3,8 @@ from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
 
+from tidy_desktop.files.types import FileStatus
+
 # A sha256 digest written as 64 lowercase hex characters.
 Sha256Hex = Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{64}$")]
 
@@ -15,6 +17,9 @@ class FileCreate(BaseModel):
     path: str = Field(min_length=1, max_length=4096, examples=["/Users/me/Desktop/notes.txt"])
     hash: Sha256Hex = Field(description="sha256 of the file's contents, lowercase hex")
     size: int = Field(ge=0, description="Size in bytes")
+    folder: str | None = Field(
+        default=None, description="Watched folder the file is in; defaults to its parent folder"
+    )
 
 
 class File(BaseModel):
@@ -24,8 +29,13 @@ class File(BaseModel):
 
     id: int
     path: str
+    folder: str
     hash: str
     size: int
+    file_type: str | None
+    status: FileStatus
+    attempts: int
+    last_error: str | None
     created_at: datetime
 
     @field_validator("created_at")

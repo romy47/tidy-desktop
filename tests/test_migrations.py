@@ -2,7 +2,7 @@ from pathlib import Path
 
 from alembic import command
 from alembic.config import Config
-from sqlalchemy import create_engine, inspect
+from sqlalchemy import create_engine, inspect, text
 
 ALEMBIC_INI = Path(__file__).parents[1] / "alembic.ini"
 
@@ -30,3 +30,26 @@ def test_models_match_migrations(tmp_path: Path) -> None:
 
     command.upgrade(config, "head")
     command.check(config)  # raises if autogenerate would produce a new migration
+
+
+def test_watcher_migration_fills_in_existing_rows(tmp_path: Path) -> None:
+    db_url = f"sqlite:///{tmp_path / 'test.db'}"
+    config = alembic_config(db_url)
+    command.upgrade(config, "d79390103507")  # files table before the watcher columns
+    engine = create_engine(db_url)
+    with engine.begin() as connection:
+        connection.execute(
+            text(
+                "INSERT INTO files (path, hash, size, created_at)"
+                " VALUES ('/Users/me/Desktop/Notes.TXT', :hash, 5, '2026-12-07 20:00:00')"
+            ),
+            {"hash": "0" * 64},
+        )
+
+    command.upgrade(config, "head")
+
+    with engine.connect() as connection:
+        row = connection.execute(
+            text("SELECT folder, file_type, status, attempts, last_error FROM files")
+        ).one()
+    assert tuple(row) == ("/Users/me/Desktop", "txt", "new", 0, None)

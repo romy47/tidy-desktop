@@ -4,14 +4,16 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
 from tidy_desktop.db import get_session
+from tidy_desktop.files.errors import FileAlreadyExistsError
+from tidy_desktop.files.repository import FilesRepository
 from tidy_desktop.files.schemas import File, FileCreate
-from tidy_desktop.files.service import FileAlreadyExistsError, FilesService
+from tidy_desktop.files.service import FilesService
 
 router = APIRouter(prefix="/files", tags=["files"])
 
 
 def get_files_service(session: Annotated[Session, Depends(get_session)]) -> FilesService:
-    return FilesService(session)
+    return FilesService(FilesRepository(session))
 
 
 FilesServiceDep = Annotated[FilesService, Depends(get_files_service)]
