@@ -1,7 +1,28 @@
 # tidy-desktop
 
-Messy Downloads or Desktop directories get understood and tidied by a private AI. Ask it anything
-about your files, and accept its cleanup suggestions only when you want to.
+Downloads and Desktop folders turn into junk drawers: a receipt next to a boarding pass, three
+copies of the same invoice, a scanned contract called `IMG_4821.jpg`. Finding anything means
+opening files one by one, and cleaning up is the chore nobody gets to.
+
+tidy-desktop hands that mess to a private AI. It watches your messy source folders, reads every
+file the moment it lands and works out what it is. Then it does two things for you. It answers
+questions about your files, like "where's my lease?". And it organizes them into a clean library
+on a separate drive or folder you choose: sorted into a folder structure by category, every file
+given a meaningful name, nothing moved until you approve it. On the roadmap, Google Drive joins
+in as another source, as files the chat can fetch through an MCP server, and as an optional
+backup of the library.
+
+Under the hood, a watchdog watcher debounces file events and spots duplicates by hash. A
+SQLite-backed job queue with atomic claims, heartbeats and backoff retries lets parallel workers
+share the load: each file is processed once, and a crashed worker's files are picked up again. Each
+file then runs through a pipeline of pluggable stages, starting with PDF text extraction. Model
+calls go through one client for Claude or a local Ollama model, with token, cost and latency
+logging and Langfuse tracing. Next come OCR and AI classification, hybrid search over vector
+embeddings, a RAG chat that cites its files, an agent that plans tidy-ups for your approval, and an
+MCP server for Claude Desktop and Cursor.
+
+Built with Python 3.12, FastAPI, SQLAlchemy, Alembic, SQLite, watchdog, pypdf, Langfuse and uv,
+with Ruff, mypy and pytest in CI.
 
 ## Development
 
@@ -78,6 +99,7 @@ Each `make work` starts one worker. Need more throughput? Start another.
 Stages run in order, and each one can read what the earlier ones found.
 
 1. `extract_text`: pulls the text out of PDFs.
+2. `ocr`: reads the text in images and scanned PDFs, with Tesseract (`brew install tesseract`).
 
 ### Migrations
 

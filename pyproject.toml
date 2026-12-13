@@ -11,9 +11,12 @@ dependencies = [
     "fastapi>=0.165.2",
     "langfuse>=5.3.0",
     "ollama>=0.6.5",
+    "pillow>=13.0.0",
     "pydantic>=2.14.4",
     "pydantic-settings>=2.16.4",
     "pypdf>=7.3.1",
+    "pypdfium2>=5.15.2",
+    "pytesseract>=0.3.13",
     "sqlalchemy>=2.1.10",
     "uvicorn>=0.55.0",
     "watchdog>=7.1.1",
@@ -28,7 +31,6 @@ dev = [
     "httpx2>=2.18.0",
     "mypy>=2.4.1",
     "openpyxl>=3.1.5",
-    "pillow>=13.0.0",
     "py7zr>=1.1.4",
     "pytest>=8",
     "python-docx>=1.2.0",
@@ -62,3 +64,7 @@ files = ["src", "tests", "tools"]
 # Name test modules by their folder (tests.files.test_router), so same-named files don't clash.
 mypy_path = "src"
 explicit_package_bases = true
+
+[[tool.mypy.overrides]]
+module = ["pypdfium2", "pytesseract"]
+ignore_missing_imports = true

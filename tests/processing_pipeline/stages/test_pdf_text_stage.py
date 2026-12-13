@@ -4,8 +4,8 @@ import pytest
 from pypdf.errors import PdfReadError
 from reportlab.pdfgen.canvas import Canvas
 
-from tidy_desktop.processing_pipeline.stages.pdf_text_stage import PdfText, PdfTextStage
-from tidy_desktop.processing_pipeline.types import StageContext
+from tidy_desktop.processing_pipeline.stages.pdf_text_stage import PdfTextStage
+from tidy_desktop.processing_pipeline.types import ExtractedText, StageContext, TextSource
 from tidy_desktop.processing_queue.types import Job
 
 
@@ -34,7 +34,7 @@ def test_extracts_text_from_every_page_in_order(tmp_path: Path) -> None:
     PdfTextStage().run(context)
 
     result = context.results["extract_text"]
-    assert isinstance(result, PdfText)
+    assert isinstance(result, ExtractedText)
     assert result.page_count == 2
     assert "Invoice 4417 from Acme" in result.text
     assert "Total due 120 EUR" in result.text
@@ -47,7 +47,9 @@ def test_scanned_pdf_with_no_text_layer_gives_empty_text(tmp_path: Path) -> None
 
     PdfTextStage().run(context)
 
-    assert context.results["extract_text"] == PdfText(text="", page_count=2)
+    assert context.results["extract_text"] == ExtractedText(
+        text="", page_count=2, source=TextSource.PYPDF
+    )
 
 
 @pytest.mark.parametrize("file_type", ["png", "docx", None])

@@ -1,21 +1,12 @@
 """Pulls the text layer out of PDFs, so later stages can read what a document says."""
 
 import logging
-from dataclasses import dataclass
 
 from pypdf import PdfReader
 
-from tidy_desktop.processing_pipeline.types import Stage, StageContext
+from tidy_desktop.processing_pipeline.types import ExtractedText, Stage, StageContext, TextSource
 
 logger = logging.getLogger(__name__)
-
-
-@dataclass(frozen=True)
-class PdfText:
-    """What the stage saves in context.results["extract_text"]."""
-
-    text: str  # every page's text, in page order; empty for a scanned PDF with no text layer
-    page_count: int
 
 
 class PdfTextStage(Stage):
@@ -35,4 +26,6 @@ class PdfTextStage(Stage):
         text = "\n\n".join(page_text for page_text in page_texts if page_text)
 
         logger.info("extracted %d characters from %s", len(text), context.path)
-        context.results[self.name] = PdfText(text=text, page_count=len(reader.pages))
+        context.results[self.name] = ExtractedText(
+            text=text, page_count=len(reader.pages), source=TextSource.PYPDF
+        )
