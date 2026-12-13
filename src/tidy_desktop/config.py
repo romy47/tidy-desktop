@@ -43,6 +43,16 @@ class Settings(BaseSettings):
     # How long a file must stay quiet (no new events) before we hash and record it.
     watch_debounce_seconds: float = 2.0
 
+    # Worker settings
+    # How many times a file is tried before it ends as failed.
+    worker_max_attempts: int = 5
+    # A processing file claimed longer ago than this is treated as stuck and claimed again.
+    worker_visibility_timeout_seconds: float = 600.0
+    # The first retry waits this long, and each later one waits twice as long as the one before.
+    worker_backoff_base_seconds: float = 30.0
+    # How long an idle worker sleeps before asking the queue again.
+    worker_poll_interval_seconds: float = 1.0
+
     @field_validator("watch_folders")
     @classmethod
     def expand_home(cls, folders: list[Path]) -> list[Path]:
