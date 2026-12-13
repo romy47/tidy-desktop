@@ -1,9 +1,10 @@
 """App settings, read once from environment variables and the .env file."""
 
 from functools import lru_cache
+from pathlib import Path
 from typing import Literal
 
-from pydantic import SecretStr
+from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -35,6 +36,18 @@ class Settings(BaseSettings):
     langfuse_public_key: str | None = None
     langfuse_secret_key: SecretStr | None = None
     langfuse_base_url: str | None = None
+
+    # Watcher settings. In .env a list is JSON: WATCH_FOLDERS=["~/Downloads","~/Desktop"]
+    # validate_default=True runs expand_home on the default too (Pydantic skips defaults otherwise).
+    watch_folders: list[Path] = Field(default=[Path("~/Downloads")], validate_default=True)
+    # How long a file must stay quiet (no new events) before we hash and record it.
+    watch_debounce_seconds: float = 2.0
+
+    @field_validator("watch_folders")
+    @classmethod
+    def expand_home(cls, folders: list[Path]) -> list[Path]:
+        """Turn ~/Downloads into /Users/<you>/Downloads, so every path we store is absolute."""
+        return [folder.expanduser().resolve() for folder in folders]
 
 
 @lru_cache

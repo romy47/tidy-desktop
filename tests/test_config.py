@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import pytest
 
 from tidy_desktop.config import Settings
@@ -28,3 +30,21 @@ def test_rejects_unknown_provider(monkeypatch: pytest.MonkeyPatch) -> None:
 
     with pytest.raises(ValueError):
         Settings(_env_file=None)  # type: ignore[call-arg]
+
+
+def test_watch_folders_default_to_downloads(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("WATCH_FOLDERS", raising=False)
+    settings = Settings(_env_file=None)  # type: ignore[call-arg]
+
+    assert settings.watch_folders == [(Path.home() / "Downloads").resolve()]
+
+
+def test_watch_folders_read_a_json_list_and_expand_home(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("WATCH_FOLDERS", '["~/Downloads", "~/Desktop"]')
+
+    settings = Settings(_env_file=None)  # type: ignore[call-arg]
+
+    assert settings.watch_folders == [
+        (Path.home() / "Downloads").resolve(),
+        (Path.home() / "Desktop").resolve(),
+    ]

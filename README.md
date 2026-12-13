@@ -28,6 +28,15 @@ uv run pytest -m live  # one real call to the configured provider (skipped by de
 - `LLM_PROVIDER=ollama` needs `ollama serve` running and the model pulled (`ollama pull gemma4:e4b`).
 - Prices live in `llm/pricing.py`.
 
+### File Watcher
+
+`src/tidy_desktop/watcher/` watches the folders in `WATCH_FOLDERS` (e.g., Downloads, Desktop) and saves them in the `files` table: path, watched folder, SHA-256 hash, size and file type. Saving or copying a file often fires several events in a row (created, modified, modified...). The watcher waits until the file has had no new events for `WATCH_DEBOUNCE_SECONDS`, then processes it once. A file whose content is already stored under another path is saved with status `duplicate`.
+
+```bash
+make fake-files
+WATCH_FOLDERS='["./fake_downloads"]' make watch   # Ctrl+C to stop
+```
+
 ### Migrations
 
 The SQLAlchemy models (`src/tidy_desktop/<feature>/models.py`) are the source of truth for the schema.
