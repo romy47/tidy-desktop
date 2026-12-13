@@ -3,6 +3,8 @@
 import logging
 from dataclasses import dataclass
 
+from pypdf import PdfReader
+
 from tidy_desktop.processing_pipeline.types import Stage, StageContext
 
 logger = logging.getLogger(__name__)
@@ -25,4 +27,12 @@ class PdfTextStage(Stage):
     name = "extract_text"
 
     def run(self, context: StageContext) -> None:
-        raise NotImplementedError
+        if context.job.file_type != "pdf":
+            return
+
+        reader = PdfReader(context.path)
+        page_texts = [page.extract_text().strip() for page in reader.pages]
+        text = "\n\n".join(page_text for page_text in page_texts if page_text)
+
+        logger.info("extracted %d characters from %s", len(text), context.path)
+        context.results[self.name] = PdfText(text=text, page_count=len(reader.pages))
