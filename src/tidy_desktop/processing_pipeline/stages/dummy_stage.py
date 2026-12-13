@@ -2,12 +2,12 @@
 
 import logging
 
-from tidy_desktop.processing_pipeline.types import StageContext
+from tidy_desktop.processing_pipeline.types import Stage, StageContext
 
 logger = logging.getLogger(__name__)
 
 
-class DummyStage:
+class DummyStage(Stage):
     """Logs the file and records its size."""
 
     name = "dummy"

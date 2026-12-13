@@ -37,6 +37,48 @@ make fake-files
 WATCH_FOLDERS='["./fake_downloads"]' make watch   # Ctrl+C to stop
 ```
 
+### Processing Pipeline
+
+Every file the watcher records goes through a pipeline of stages that turns it into something the
+AI can search and reason about.
+
+```
+                        ┌─▶ file 1 ─▶ worker 1 ─▶ stage 1 ─▶ stage 2 ─▶ ... ─┐
+watcher ─▶ files (new) ─┤                                                    ├─▶ files (processed)
+                ▲       └─▶ file 2 ─▶ worker 2 ─▶ stage 1 ─▶ stage 2 ─▶ ... ─┘
+                │                       │ on error
+                └─ retry after backoff ─┘
+```
+
+```bash
+make watch   # terminal 1: record files as they arrive
+make work    # terminal 2: process them
+make work    # terminal 3+: more workers, optional
+```
+
+#### Job Queue
+
+The SQLite `files` table also acts as the queue, tuned with the `WORKER_*` settings in
+`.env.example`.
+
+- Each file goes to exactly one worker.
+- Crashed workers' files are picked up again.
+- Failures retry with exponential backoff, up to a limit.
+
+#### Worker
+
+Each `make work` starts one worker. Need more throughput? Start another.
+
+- Claims the next file and runs it through the pipeline stages.
+- Renews its claim on a heartbeat while the stages run.
+- Marks the file processed, or hands it back for a retry.
+
+#### Pipeline Stages
+
+Stages run in order, and each one can read what the earlier ones found.
+
+1. `extract_text`: pulls the text out of PDFs.
+
 ### Migrations
 
 The SQLAlchemy models (`src/tidy_desktop/<feature>/models.py`) are the source of truth for the schema.

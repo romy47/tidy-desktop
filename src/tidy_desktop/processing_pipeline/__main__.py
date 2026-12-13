@@ -9,7 +9,7 @@ from datetime import timedelta
 from tidy_desktop.config import get_settings
 from tidy_desktop.db import SessionLocal
 from tidy_desktop.processing_pipeline.runner import PipelineRunner
-from tidy_desktop.processing_pipeline.stages.dummy import DummyStage
+from tidy_desktop.processing_pipeline.stages.pdf_text_stage import PdfTextStage
 from tidy_desktop.processing_pipeline.worker import Worker
 from tidy_desktop.processing_queue.sqlite_job_queue import SqliteJobQueue
 
@@ -25,7 +25,7 @@ def main() -> None:
     )
     worker = Worker(
         queue,
-        PipelineRunner([DummyStage()]),
+        PipelineRunner([PdfTextStage()]),
         poll_interval=settings.worker_poll_interval_seconds,
         heartbeat_interval=settings.worker_heartbeat_seconds,
     )

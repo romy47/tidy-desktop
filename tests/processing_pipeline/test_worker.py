@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session, sessionmaker
 from tidy_desktop.files.models import FileRecord
 from tidy_desktop.files.types import FileStatus
 from tidy_desktop.processing_pipeline.runner import PipelineRunner
-from tidy_desktop.processing_pipeline.stages.dummy import DummyStage
+from tidy_desktop.processing_pipeline.stages.dummy_stage import DummyStage
 from tidy_desktop.processing_pipeline.types import StageContext
 from tidy_desktop.processing_pipeline.worker import Worker
 from tidy_desktop.processing_queue.sqlite_job_queue import SqliteJobQueue

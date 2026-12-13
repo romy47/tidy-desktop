@@ -3,7 +3,7 @@ from pathlib import Path
 import pytest
 
 from tidy_desktop.processing_pipeline.runner import PipelineRunner
-from tidy_desktop.processing_pipeline.stages.dummy import DummyStage
+from tidy_desktop.processing_pipeline.stages.dummy_stage import DummyStage
 from tidy_desktop.processing_pipeline.types import StageContext
 from tidy_desktop.processing_queue.types import Job
 

@@ -7,7 +7,7 @@ from datetime import UTC, datetime, timedelta
 from sqlalchemy.orm import Session
 
 from tidy_desktop.processing_queue.repository import ProcessingQueueRepository
-from tidy_desktop.processing_queue.types import Job
+from tidy_desktop.processing_queue.types import Job, JobQueue
 
 logger = logging.getLogger(__name__)
 
@@ -27,7 +27,7 @@ def backoff_delay(attempts: int, base: timedelta) -> timedelta:
     return base * (1 << (attempts - 1))  # 1 << n is 2 to the power n, as an int
 
 
-class SqliteJobQueue:
+class SqliteJobQueue(JobQueue):
     """A JobQueue backed by the files table, through ProcessingQueueRepository.
 
     Opens a short session per call, so no database lock is held while a worker runs the pipeline.
