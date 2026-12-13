@@ -8,11 +8,15 @@ from PIL import ImageOps
 from PIL.Image import Image
 
 from tidy_desktop.processing_pipeline.ocr.types import OcrEngine
-from tidy_desktop.processing_pipeline.types import ExtractedText, Stage, StageContext
+from tidy_desktop.processing_pipeline.types import (
+    IMAGE_FILE_TYPES,
+    ExtractedText,
+    Stage,
+    StageContext,
+)
 
 logger = logging.getLogger(__name__)
 
-IMAGE_FILE_TYPES = frozenset({"png", "jpg", "jpeg", "tif", "tiff", "bmp", "webp"})
 OCR_IMAGE_MODES = frozenset({"RGB", "L"})
 PDF_POINTS_PER_INCH = 72
 
@@ -38,17 +42,14 @@ class OcrStage(Stage):
         text = "\n\n".join(page_text for page_text in page_texts if page_text)
 
         logger.info("read %d characters from %s with %s", len(text), context.path, self.engine.name)
-        context.results[self.name] = ExtractedText(
-            text=text, page_count=len(pages), source=self.engine.name
-        )
+        context.ocr_text = ExtractedText(text=text, page_count=len(pages), source=self.engine.name)
 
     def _needs_ocr(self, context: StageContext) -> bool:
         """True for an image, or a PDF whose extract_text result has empty text."""
         if context.job.file_type in IMAGE_FILE_TYPES:
             return True
         if context.job.file_type == "pdf":
-            pdf_text = context.results.get("extract_text")
-            return isinstance(pdf_text, ExtractedText) and pdf_text.text == ""
+            return context.pdf_text is not None and context.pdf_text.text == ""
         return False
 
     def _load_pages(self, context: StageContext) -> list[Image]:

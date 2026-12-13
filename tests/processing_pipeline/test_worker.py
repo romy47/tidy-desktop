@@ -9,7 +9,6 @@ from sqlalchemy.orm import Session, sessionmaker
 from tidy_desktop.files.models import FileRecord
 from tidy_desktop.files.types import FileStatus
 from tidy_desktop.processing_pipeline.runner import PipelineRunner
-from tidy_desktop.processing_pipeline.stages.dummy_stage import DummyStage
 from tidy_desktop.processing_pipeline.types import StageContext
 from tidy_desktop.processing_pipeline.worker import Worker
 from tidy_desktop.processing_queue.sqlite_job_queue import SqliteJobQueue
@@ -52,6 +51,15 @@ class PassingStage:
 
     def run(self, context: StageContext) -> None:
         pass
+
+
+class ReadsFileStage:
+    """Fails with FileNotFoundError when the job's file is gone, like a real stage would."""
+
+    name = "reads_file"
+
+    def run(self, context: StageContext) -> None:
+        context.path.stat()
 
 
 class SlowStage:
@@ -134,7 +142,9 @@ def test_worker_processes_a_real_file_end_to_end(engine: Engine, tmp_path: Path)
         visibility_timeout=timedelta(minutes=10),
         backoff_base=timedelta(seconds=30),
     )
-    worker = Worker(queue, PipelineRunner([DummyStage()]), poll_interval=0, heartbeat_interval=60)
+    worker = Worker(
+        queue, PipelineRunner([ReadsFileStage()]), poll_interval=0, heartbeat_interval=60
+    )
 
     while worker.process_next_job():
         pass

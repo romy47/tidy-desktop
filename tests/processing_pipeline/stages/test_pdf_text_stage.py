@@ -33,7 +33,7 @@ def test_extracts_text_from_every_page_in_order(tmp_path: Path) -> None:
 
     PdfTextStage().run(context)
 
-    result = context.results["extract_text"]
+    result = context.pdf_text
     assert isinstance(result, ExtractedText)
     assert result.page_count == 2
     assert "Invoice 4417 from Acme" in result.text
@@ -47,9 +47,7 @@ def test_scanned_pdf_with_no_text_layer_gives_empty_text(tmp_path: Path) -> None
 
     PdfTextStage().run(context)
 
-    assert context.results["extract_text"] == ExtractedText(
-        text="", page_count=2, source=TextSource.PYPDF
-    )
+    assert context.pdf_text == ExtractedText(text="", page_count=2, source=TextSource.PYPDF)
 
 
 @pytest.mark.parametrize("file_type", ["png", "docx", None])
@@ -60,7 +58,7 @@ def test_skips_files_that_are_not_pdfs(tmp_path: Path, file_type: str | None) ->
 
     PdfTextStage().run(context)
 
-    assert "extract_text" not in context.results
+    assert context.pdf_text is None
 
 
 def test_corrupt_pdf_raises(tmp_path: Path) -> None:

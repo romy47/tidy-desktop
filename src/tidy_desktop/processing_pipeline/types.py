@@ -1,11 +1,14 @@
 """Types shared by the pipeline: what a stage looks like and what it receives."""
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
+from datetime import datetime
 from enum import StrEnum
 from pathlib import Path
-from typing import Any, Protocol
+from typing import Protocol
 
 from tidy_desktop.processing_queue.types import Job
+
+IMAGE_FILE_TYPES = frozenset({"png", "jpg", "jpeg", "tif", "tiff", "bmp", "webp", "heic", "heif"})
 
 
 class TextSource(StrEnum):
@@ -24,21 +27,41 @@ class ExtractedText:
     source: TextSource
 
 
+@dataclass(frozen=True)
+class GpsLocation:
+    """Where a photo was taken, in decimal degrees. South and west are negative."""
+
+    latitude: float
+    longitude: float
+
+
+@dataclass(frozen=True)
+class PhotoMetadata:
+    """What the exif stage found in a photo. A field is None if its tag is missing or unreadable."""
+
+    taken_at: datetime | None  # local time on the camera, with no time zone
+    camera_make: str | None
+    camera_model: str | None
+    location: GpsLocation | None
+    width: int
+    height: int
+
+
 @dataclass
 class StageContext:
     """Passed through every stage of one run. A stage reads earlier results and adds its own."""
 
     job: Job
     path: Path
-    # Results keyed by stage name, e.g. {"extract_text": "..."}. Later stages read earlier ones.
-    results: dict[str, Any] = field(default_factory=dict)
+    pdf_text: ExtractedText | None = None  # saved by extract_text
+    ocr_text: ExtractedText | None = None  # saved by ocr
+    photo_metadata: PhotoMetadata | None = None  # saved by exif
 
     @property
     def text(self) -> str | None:
         """The file's text for later stages: OCR text if any, else PDF text, else None."""
-        for stage_name in ("ocr", "extract_text"):
-            extracted = self.results.get(stage_name)
-            if isinstance(extracted, ExtractedText) and extracted.text:
+        for extracted in (self.ocr_text, self.pdf_text):
+            if extracted is not None and extracted.text:
                 return extracted.text
         return None
 
