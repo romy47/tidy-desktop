@@ -227,3 +227,61 @@ def test_two_workers_never_claim_the_same_file(tmp_path: Path, clock: FakeClock)
 
     assert len(claimed) == 50
     assert len(set(claimed)) == 50
+
+
+def take_over(queue: SqliteJobQueue, clock: FakeClock) -> tuple[Job, Job]:
+    """Worker A claims the only file and stalls; worker B reclaims it after the timeout."""
+    stalled = queue.claim_next()
+    clock.advance(601)
+    current = queue.claim_next()
+    assert stalled is not None
+    assert current is not None
+    return stalled, current
+
+
+def test_complete_after_a_takeover_changes_nothing(engine: Engine, clock: FakeClock) -> None:
+    (file_id,) = add_files(engine)
+    queue = make_queue(engine, clock)
+    stalled, current = take_over(queue, clock)
+
+    queue.complete(stalled)
+
+    row = load(engine, file_id)
+    assert (row.status, row.attempts) == (FileStatus.PROCESSING, 2)
+    queue.complete(current)
+    assert load(engine, file_id).status == FileStatus.PROCESSED
+
+
+def test_fail_after_a_takeover_changes_nothing(engine: Engine, clock: FakeClock) -> None:
+    (file_id,) = add_files(engine)
+    queue = make_queue(engine, clock)
+    stalled, _ = take_over(queue, clock)
+
+    queue.fail(stalled, "boom")
+
+    row = load(engine, file_id)
+    assert (row.status, row.last_error) == (FileStatus.PROCESSING, None)
+
+
+def test_extend_claim_keeps_a_slow_job_from_being_reclaimed(
+    engine: Engine, clock: FakeClock
+) -> None:
+    add_files(engine)
+    queue = make_queue(engine, clock)
+    job = queue.claim_next()
+    assert job is not None
+
+    clock.advance(500)
+    assert queue.extend_claim(job) is True
+    clock.advance(500)  # 1000 seconds since the claim, but only 500 since the heartbeat
+
+    assert queue.claim_next() is None
+
+
+def test_extend_claim_after_a_takeover_returns_false(engine: Engine, clock: FakeClock) -> None:
+    add_files(engine)
+    queue = make_queue(engine, clock)
+    stalled, current = take_over(queue, clock)
+
+    assert queue.extend_claim(stalled) is False
+    assert queue.extend_claim(current) is True

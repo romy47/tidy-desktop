@@ -13,4 +13,6 @@ class DummyStage:
     name = "dummy"
 
     def run(self, context: StageContext) -> None:
-        raise NotImplementedError  # TODO: implement
+        size = context.path.stat().st_size
+        logger.info("dummy stage: %s (%d bytes)", context.path, size)
+        context.results[self.name] = size

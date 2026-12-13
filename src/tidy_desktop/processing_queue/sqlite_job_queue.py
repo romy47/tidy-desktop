@@ -78,20 +78,32 @@ class SqliteJobQueue:
                 attempts=record.attempts,
             )
 
+    def extend_claim(self, job: Job) -> bool:
+        """Push the job's claim expiry forward. False if another worker took the file over."""
+        with self._session_factory() as session:
+            repository = ProcessingQueueRepository(session)
+            return repository.extend_claim(job.file_id, attempts=job.attempts, now=self._clock())
+
     def complete(self, job: Job) -> None:
         """The pipeline finished this file: mark it processed."""
         with self._session_factory() as session:
             repository = ProcessingQueueRepository(session)
-            repository.mark_processed(job.file_id)
+            updated = repository.mark_processed(job.file_id, attempts=job.attempts)
+        if not updated:
+            logger.warning("lost claim on %s, not marking it processed", job.path)
 
     def fail(self, job: Job, error: str) -> None:
         """The pipeline raised: try again later, or give up if this was the last attempt."""
         with self._session_factory() as session:
             repository = ProcessingQueueRepository(session)
             if job.attempts >= self._max_attempts:
-                repository.mark_processing_failed(job.file_id, error=error)
+                updated = repository.mark_processing_failed(
+                    job.file_id, attempts=job.attempts, error=error
+                )
             else:
                 retry_at = self._clock() + backoff_delay(job.attempts, self._backoff_base)
-                repository.retry_processing_later(
-                    job.file_id, error=error, next_attempt_at=retry_at
+                updated = repository.retry_processing_later(
+                    job.file_id, attempts=job.attempts, error=error, next_attempt_at=retry_at
                 )
+        if not updated:
+            logger.warning("lost claim on %s, not recording its failure", job.path)

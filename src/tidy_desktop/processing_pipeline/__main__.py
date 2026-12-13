@@ -23,7 +23,12 @@ def main() -> None:
         visibility_timeout=timedelta(seconds=settings.worker_visibility_timeout_seconds),
         backoff_base=timedelta(seconds=settings.worker_backoff_base_seconds),
     )
-    worker = Worker(queue, PipelineRunner([DummyStage()]), settings.worker_poll_interval_seconds)
+    worker = Worker(
+        queue,
+        PipelineRunner([DummyStage()]),
+        poll_interval=settings.worker_poll_interval_seconds,
+        heartbeat_interval=settings.worker_heartbeat_seconds,
+    )
     stop = threading.Event()
     # Ctrl+C raises KeyboardInterrupt; `kill` (SIGTERM) sets the event so the loop exits cleanly.
     signal.signal(signal.SIGTERM, lambda _signum, _frame: stop.set())

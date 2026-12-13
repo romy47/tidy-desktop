@@ -2,9 +2,9 @@
 
 from functools import lru_cache
 from pathlib import Path
-from typing import Literal
+from typing import Literal, Self
 
-from pydantic import Field, SecretStr, field_validator
+from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -48,6 +48,8 @@ class Settings(BaseSettings):
     worker_max_attempts: int = 5
     # A processing file claimed longer ago than this is treated as stuck and claimed again.
     worker_visibility_timeout_seconds: float = 600.0
+    # While a file is being processed, its claim is renewed this often so it never times out.
+    worker_heartbeat_seconds: float = 60.0
     # The first retry waits this long, and each later one waits twice as long as the one before.
     worker_backoff_base_seconds: float = 30.0
     # How long an idle worker sleeps before asking the queue again.
@@ -58,6 +60,15 @@ class Settings(BaseSettings):
     def expand_home(cls, folders: list[Path]) -> list[Path]:
         """Turn ~/Downloads into /Users/<you>/Downloads, so every path we store is absolute."""
         return [folder.expanduser().resolve() for folder in folders]
+
+    @model_validator(mode="after")
+    def heartbeat_before_timeout(self) -> Self:
+        """A claim must be renewed before it expires, or slow jobs get taken over."""
+        if self.worker_heartbeat_seconds >= self.worker_visibility_timeout_seconds:
+            raise ValueError(
+                "WORKER_HEARTBEAT_SECONDS must be less than WORKER_VISIBILITY_TIMEOUT_SECONDS"
+            )
+        return self
 
 
 @lru_cache

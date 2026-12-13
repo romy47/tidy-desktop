@@ -30,6 +30,10 @@ class JobQueue(Protocol):
         """Atomically take the next due file and mark it processing. None when nothing is due."""
         ...
 
+    def extend_claim(self, job: Job) -> bool:
+        """Keep the claim from expiring. False if another worker took the file over."""
+        ...
+
     def complete(self, job: Job) -> None:
         """The pipeline succeeded: mark the file processed."""
         ...

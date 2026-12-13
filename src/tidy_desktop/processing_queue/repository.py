@@ -93,25 +93,51 @@ class ProcessingQueueRepository:
         self.session.commit()
         return len(failed_ids)
 
-    def mark_processed(self, file_id: int) -> None:
+    # The methods below only change a row that is still held by the given claim: status
+    # processing with the same attempts number. Each claim adds 1 to attempts, so a worker whose
+    # file was reclaimed by another worker matches no row. They return False in that case.
+
+    def extend_claim(self, file_id: int, *, attempts: int, now: datetime) -> bool:
+        """Still working on it: move claimed_at to now, so the claim does not expire."""
+        return self._update_claim(file_id, attempts, claimed_at=now)
+
+    def mark_processed(self, file_id: int, *, attempts: int) -> bool:
         """Processing finished: set status processed and clear claimed_at."""
-        self._update(file_id, status=FileStatus.PROCESSED, claimed_at=None)
+        return self._update_claim(file_id, attempts, status=FileStatus.PROCESSED, claimed_at=None)
 
     def retry_processing_later(
-        self, file_id: int, *, error: str, next_attempt_at: datetime
-    ) -> None:
+        self, file_id: int, *, attempts: int, error: str, next_attempt_at: datetime
+    ) -> bool:
         """Processing raised: set status new, last_error and next_attempt_at, clear claimed_at."""
-        self._update(
+        return self._update_claim(
             file_id,
+            attempts,
             status=FileStatus.NEW,
             last_error=error,
             next_attempt_at=next_attempt_at,
             claimed_at=None,
         )
 
-    def mark_processing_failed(self, file_id: int, *, error: str) -> None:
+    def mark_processing_failed(self, file_id: int, *, attempts: int, error: str) -> bool:
         """Processing gave up: set status failed and last_error, and clear claimed_at."""
-        self._update(file_id, status=FileStatus.FAILED, last_error=error, claimed_at=None)
+        return self._update_claim(
+            file_id, attempts, status=FileStatus.FAILED, last_error=error, claimed_at=None
+        )
+
+    def _update_claim(self, file_id: int, attempts: int, **values: Any) -> bool:
+        """Update the row only if this claim still holds it. True if a row was updated."""
+        updated_ids = self.session.scalars(
+            update(FileRecord)
+            .where(
+                FileRecord.id == file_id,
+                FileRecord.status == FileStatus.PROCESSING,
+                FileRecord.attempts == attempts,
+            )
+            .values(**values)
+            .returning(FileRecord.id)
+        ).all()
+        self.session.commit()
+        return len(updated_ids) == 1
 
     def _update(self, file_id: int, **values: Any) -> None:
         """One UPDATE ... WHERE id = file_id, committed right away."""
