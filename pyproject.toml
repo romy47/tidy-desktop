@@ -66,5 +66,5 @@ mypy_path = "src"
 explicit_package_bases = true
 
 [[tool.mypy.overrides]]
-module = ["pytesseract"]
+module = ["pypdfium2", "pytesseract"]
 ignore_missing_imports = true
