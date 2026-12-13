@@ -99,6 +99,7 @@ Each `make work` starts one worker. Need more throughput? Start another.
 Stages run in order, and each one can read what the earlier ones found.
 
 1. `extract_text`: pulls the text out of PDFs.
+2. `ocr`: reads the text in images and scanned PDFs, with Tesseract (`brew install tesseract`).
 
 ### Migrations
 
