@@ -1,4 +1,4 @@
-.PHONY: run watch migrate migration fake-files fix-check fix lint type-check test check
+.PHONY: run watch work migrate migration fake-files fix-check fix lint type-check test check
 
 run: migrate
 	uv run uvicorn tidy_desktop.app:app --reload
@@ -6,6 +6,10 @@ run: migrate
 # Record files from WATCH_FOLDERS into the database as they arrive. Ctrl+C to stop.
 watch: migrate
 	uv run python -m tidy_desktop.watcher
+
+# Process files waiting in the queue, one at a time. Ctrl+C to stop.
+work: migrate
+	uv run python -m tidy_desktop.processing_pipeline
 
 # Apply all pending migrations to the database.
 migrate:

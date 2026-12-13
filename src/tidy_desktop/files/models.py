@@ -34,5 +34,11 @@ class FileRecord(Base):
     )
     attempts: Mapped[int] = mapped_column(default=0, server_default="0")
     last_error: Mapped[str | None]
+    # When a worker claimed this row. A processing row claimed too long ago is treated as stuck
+    # (its worker probably crashed) and can be claimed again: the visibility timeout.
+    claimed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # A retried row waits until this time before it can be claimed again (the backoff).
+    # None means "due now".
+    next_attempt_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), index=True)
 
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)

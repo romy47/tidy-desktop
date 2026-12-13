@@ -4,9 +4,16 @@ from enum import StrEnum
 
 
 class FileStatus(StrEnum):
-    """Where a file is on the conveyor belt, saved in files.status. The queue adds more later."""
+    """Where a file is on the conveyor belt, saved in files.status.
+
+    new -> processing -> processed. A failed run goes back to new (after a backoff wait) until
+    it runs out of attempts, then it ends as failed.
+    """
 
     NEW = "new"  # waiting to be processed
+    PROCESSING = "processing"  # claimed by a worker, see files.claimed_at
+    PROCESSED = "processed"  # every processing pipeline stage succeeded
+    FAILED = "failed"  # ran out of attempts, see files.last_error
     DUPLICATE = "duplicate"  # same content as a file we already have, so never processed twice
 
 

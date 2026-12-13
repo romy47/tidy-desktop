@@ -48,3 +48,11 @@ def test_watch_folders_read_a_json_list_and_expand_home(monkeypatch: pytest.Monk
         (Path.home() / "Downloads").resolve(),
         (Path.home() / "Desktop").resolve(),
     ]
+
+
+def test_rejects_heartbeat_slower_than_visibility_timeout(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("WORKER_HEARTBEAT_SECONDS", "600")
+    monkeypatch.setenv("WORKER_VISIBILITY_TIMEOUT_SECONDS", "600")
+
+    with pytest.raises(ValueError, match="WORKER_HEARTBEAT_SECONDS"):
+        Settings(_env_file=None)  # type: ignore[call-arg]
