@@ -26,6 +26,6 @@ class PdfTextStage(Stage):
         text = "\n\n".join(page_text for page_text in page_texts if page_text)
 
         logger.info("extracted %d characters from %s", len(text), context.path)
-        context.results[self.name] = ExtractedText(
+        context.pdf_text = ExtractedText(
             text=text, page_count=len(reader.pages), source=TextSource.PYPDF
         )

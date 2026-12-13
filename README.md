@@ -100,6 +100,7 @@ Stages run in order, and each one can read what the earlier ones found.
 
 1. `extract_text`: pulls the text out of PDFs.
 2. `ocr`: reads the text in images and scanned PDFs, with Tesseract (`brew install tesseract`).
+3. `exif`: reads when, where and with what camera a photo was taken.
 
 ### Migrations
 

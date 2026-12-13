@@ -16,17 +16,15 @@ def test_text_is_none_before_any_text_is_extracted() -> None:
 
 def test_text_comes_from_the_pdf_text_layer() -> None:
     context = make_context()
-    context.results["extract_text"] = ExtractedText(
-        text="Invoice 4417", page_count=1, source=TextSource.PYPDF
-    )
+    context.pdf_text = ExtractedText(text="Invoice 4417", page_count=1, source=TextSource.PYPDF)
 
     assert context.text == "Invoice 4417"
 
 
 def test_text_prefers_ocr_over_an_empty_pdf_text_layer() -> None:
     context = make_context()
-    context.results["extract_text"] = ExtractedText(text="", page_count=1, source=TextSource.PYPDF)
-    context.results["ocr"] = ExtractedText(
+    context.pdf_text = ExtractedText(text="", page_count=1, source=TextSource.PYPDF)
+    context.ocr_text = ExtractedText(
         text="Lease agreement", page_count=1, source=TextSource.TESSERACT
     )
 
@@ -35,17 +33,15 @@ def test_text_prefers_ocr_over_an_empty_pdf_text_layer() -> None:
 
 def test_text_falls_back_to_pdf_text_when_ocr_found_nothing() -> None:
     context = make_context()
-    context.results["extract_text"] = ExtractedText(
-        text="Invoice 4417", page_count=1, source=TextSource.PYPDF
-    )
-    context.results["ocr"] = ExtractedText(text="", page_count=1, source=TextSource.TESSERACT)
+    context.pdf_text = ExtractedText(text="Invoice 4417", page_count=1, source=TextSource.PYPDF)
+    context.ocr_text = ExtractedText(text="", page_count=1, source=TextSource.TESSERACT)
 
     assert context.text == "Invoice 4417"
 
 
 def test_text_is_none_when_nothing_was_found() -> None:
     context = make_context()
-    context.results["extract_text"] = ExtractedText(text="", page_count=2, source=TextSource.PYPDF)
-    context.results["ocr"] = ExtractedText(text="", page_count=2, source=TextSource.TESSERACT)
+    context.pdf_text = ExtractedText(text="", page_count=2, source=TextSource.PYPDF)
+    context.ocr_text = ExtractedText(text="", page_count=2, source=TextSource.TESSERACT)
 
     assert context.text is None

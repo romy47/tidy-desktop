@@ -43,7 +43,7 @@ def write_scanned_pdf(path: Path, page_count: int) -> Path:
     return path
 
 
-@pytest.mark.parametrize("file_type", ["png", "jpg"])
+@pytest.mark.parametrize("file_type", ["png", "jpg", "heic"])
 def test_reads_text_from_an_image(tmp_path: Path, file_type: str) -> None:
     path = write_image(tmp_path / f"receipt.{file_type}")
     context = make_context(path, file_type)
@@ -51,7 +51,7 @@ def test_reads_text_from_an_image(tmp_path: Path, file_type: str) -> None:
 
     OcrStage(engine).run(context)
 
-    assert context.results["ocr"] == ExtractedText(
+    assert context.ocr_text == ExtractedText(
         text="page 1", page_count=1, source=TextSource.TESSERACT
     )
     assert len(engine.images) == 1
@@ -60,12 +60,12 @@ def test_reads_text_from_an_image(tmp_path: Path, file_type: str) -> None:
 def test_reads_every_page_of_a_scanned_pdf_in_order(tmp_path: Path) -> None:
     path = write_scanned_pdf(tmp_path / "contract.pdf", page_count=3)
     context = make_context(path, "pdf")
-    context.results["extract_text"] = ExtractedText(text="", page_count=3, source=TextSource.PYPDF)
+    context.pdf_text = ExtractedText(text="", page_count=3, source=TextSource.PYPDF)
     engine = FakeOcrEngine()
 
     OcrStage(engine).run(context)
 
-    result = context.results["ocr"]
+    result = context.ocr_text
     assert isinstance(result, ExtractedText)
     assert result.page_count == 3
     assert result.text.index("page 1") < result.text.index("page 2") < result.text.index("page 3")
@@ -74,7 +74,7 @@ def test_reads_every_page_of_a_scanned_pdf_in_order(tmp_path: Path) -> None:
 def test_renders_pdf_pages_at_the_given_dpi(tmp_path: Path) -> None:
     path = write_scanned_pdf(tmp_path / "contract.pdf", page_count=1)
     context = make_context(path, "pdf")
-    context.results["extract_text"] = ExtractedText(text="", page_count=1, source=TextSource.PYPDF)
+    context.pdf_text = ExtractedText(text="", page_count=1, source=TextSource.PYPDF)
     engine = FakeOcrEngine()
 
     OcrStage(engine, pdf_dpi=144).run(context)
@@ -86,14 +86,12 @@ def test_renders_pdf_pages_at_the_given_dpi(tmp_path: Path) -> None:
 def test_skips_a_pdf_that_already_has_text(tmp_path: Path) -> None:
     path = write_scanned_pdf(tmp_path / "invoice.pdf", page_count=1)
     context = make_context(path, "pdf")
-    context.results["extract_text"] = ExtractedText(
-        text="Invoice 4417", page_count=1, source=TextSource.PYPDF
-    )
+    context.pdf_text = ExtractedText(text="Invoice 4417", page_count=1, source=TextSource.PYPDF)
     engine = FakeOcrEngine()
 
     OcrStage(engine).run(context)
 
-    assert "ocr" not in context.results
+    assert context.ocr_text is None
     assert engine.images == []
 
 
@@ -106,7 +104,7 @@ def test_skips_files_that_are_not_images_or_pdfs(tmp_path: Path, file_type: str 
 
     OcrStage(engine).run(context)
 
-    assert "ocr" not in context.results
+    assert context.ocr_text is None
     assert engine.images == []
 
 
