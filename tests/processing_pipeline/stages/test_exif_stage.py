@@ -5,8 +5,8 @@ from pathlib import Path
 import pytest
 from PIL import ExifTags, Image, UnidentifiedImageError
 
+from tidy_desktop.processing_pipeline.core.types import GpsLocation, PhotoMetadata, StageContext
 from tidy_desktop.processing_pipeline.stages.exif_stage import ExifStage
-from tidy_desktop.processing_pipeline.types import GpsLocation, PhotoMetadata, StageContext
 from tidy_desktop.processing_queue.types import Job
 
 LISBON_LATITUDE = (38.0, 42.0, 36.0)

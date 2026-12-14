@@ -1,6 +1,8 @@
 import asyncio
+import io
 
 import pytest
+from PIL import Image
 from pydantic import ValidationError
 
 from tidy_desktop.llm.clients.types import LLMClient, LLMResponse, Message
@@ -49,3 +51,29 @@ def test_message_is_immutable() -> None:
 def test_message_rejects_unknown_role() -> None:
     with pytest.raises(ValidationError):
         Message(role="system", content="hi")  # type: ignore[arg-type]
+
+
+def jpeg_bytes() -> bytes:
+    buffer = io.BytesIO()
+    Image.new("RGB", (4, 4)).save(buffer, format="JPEG")
+    return buffer.getvalue()
+
+
+def test_message_has_no_images_by_default() -> None:
+    assert Message(role="user", content="hi").images == ()
+
+
+def test_message_keeps_jpeg_images() -> None:
+    image = jpeg_bytes()
+
+    message = Message(role="user", content="Describe this.", images=(image,))
+
+    assert message.images == (image,)
+
+
+def test_message_rejects_images_that_are_not_jpeg() -> None:
+    buffer = io.BytesIO()
+    Image.new("RGB", (4, 4)).save(buffer, format="PNG")
+
+    with pytest.raises(ValidationError):
+        Message(role="user", content="Describe this.", images=(buffer.getvalue(),))

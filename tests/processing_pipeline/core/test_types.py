@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from tidy_desktop.processing_pipeline.types import ExtractedText, StageContext, TextSource
+from tidy_desktop.processing_pipeline.core.types import ExtractedText, StageContext, TextSource
 from tidy_desktop.processing_queue.types import Job
 
 

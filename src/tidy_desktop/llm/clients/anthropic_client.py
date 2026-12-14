@@ -1,9 +1,17 @@
 """Anthropic implementation of LLMClient."""
 
+import base64
 import time
 
 from anthropic import AsyncAnthropic, omit
-from anthropic.types import AssistantMessageParam, MessageParam, UserMessageParam
+from anthropic.types import (
+    AssistantMessageParam,
+    Base64ImageSourceParam,
+    ImageBlockParam,
+    MessageParam,
+    TextBlockParam,
+    UserMessageParam,
+)
 
 from tidy_desktop.llm.clients.pricing import cost_usd
 from tidy_desktop.llm.clients.types import LLMClient, LLMResponse, Message
@@ -55,6 +63,18 @@ class AnthropicClient(LLMClient):
 
 
 def _to_param(message: Message) -> MessageParam:
-    if message.role == "user":
+    if message.role == "assistant":
+        return AssistantMessageParam(role="assistant", content=message.content)
+    if not message.images:
         return UserMessageParam(role="user", content=message.content)
-    return AssistantMessageParam(role="assistant", content=message.content)
+    # Claude's docs recommend images before the text that asks about them
+    blocks: list[ImageBlockParam | TextBlockParam] = [_image_block(i) for i in message.images]
+    blocks.append(TextBlockParam(type="text", text=message.content))
+    return UserMessageParam(role="user", content=blocks)
+
+
+def _image_block(image: bytes) -> ImageBlockParam:
+    source = Base64ImageSourceParam(
+        type="base64", media_type="image/jpeg", data=base64.b64encode(image).decode()
+    )
+    return ImageBlockParam(type="image", source=source)

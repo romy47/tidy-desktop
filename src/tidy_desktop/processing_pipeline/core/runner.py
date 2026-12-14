@@ -4,7 +4,7 @@ import logging
 from collections.abc import Sequence
 from pathlib import Path
 
-from tidy_desktop.processing_pipeline.types import Stage, StageContext
+from tidy_desktop.processing_pipeline.core.types import Stage, StageContext
 from tidy_desktop.processing_queue.types import Job
 
 logger = logging.getLogger(__name__)

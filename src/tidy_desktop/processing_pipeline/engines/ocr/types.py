@@ -4,7 +4,7 @@ from typing import Protocol
 
 from PIL.Image import Image
 
-from tidy_desktop.processing_pipeline.types import TextSource
+from tidy_desktop.processing_pipeline.core.types import TextSource
 
 
 class OcrEngine(Protocol):

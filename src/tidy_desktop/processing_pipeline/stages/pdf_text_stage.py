@@ -4,7 +4,12 @@ import logging
 
 from pypdf import PdfReader
 
-from tidy_desktop.processing_pipeline.types import ExtractedText, Stage, StageContext, TextSource
+from tidy_desktop.processing_pipeline.core.types import (
+    ExtractedText,
+    Stage,
+    StageContext,
+    TextSource,
+)
 
 logger = logging.getLogger(__name__)
 

@@ -3,7 +3,7 @@
 import logging
 import threading
 
-from tidy_desktop.processing_pipeline.runner import PipelineRunner
+from tidy_desktop.processing_pipeline.core.runner import PipelineRunner
 from tidy_desktop.processing_queue.types import Job, JobQueue
 
 logger = logging.getLogger(__name__)

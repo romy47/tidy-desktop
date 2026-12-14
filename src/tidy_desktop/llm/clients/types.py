@@ -2,7 +2,9 @@
 
 from typing import Literal, Protocol
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, field_validator
+
+JPEG_SIGNATURE = b"\xff\xd8\xff"
 
 
 class Message(BaseModel):
@@ -12,6 +14,15 @@ class Message(BaseModel):
 
     role: Literal["user", "assistant"]
     content: str
+    images: tuple[bytes, ...] = ()  # JPEG files, sent to the model with the text
+
+    @field_validator("images")
+    @classmethod
+    def images_are_jpeg(cls, images: tuple[bytes, ...]) -> tuple[bytes, ...]:
+        """Every client sends images as JPEG, so anything else is rejected here."""
+        if any(not image.startswith(JPEG_SIGNATURE) for image in images):
+            raise ValueError("images must be JPEG files")
+        return images
 
 
 class LLMResponse(BaseModel):
