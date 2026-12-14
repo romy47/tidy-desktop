@@ -6,7 +6,7 @@ from anthropic import AsyncAnthropic
 from langfuse import Langfuse
 from ollama import AsyncClient
 
-from tidy_desktop.config import Settings
+from tidy_desktop.config import LLMProvider, Settings
 from tidy_desktop.llm.clients.anthropic_client import AnthropicClient
 from tidy_desktop.llm.clients.observed_client import ObservedLLMClient
 from tidy_desktop.llm.clients.ollama_client import OllamaClient
@@ -29,15 +29,21 @@ def _observers(settings: Settings) -> list[LLMObserver]:
     return observers
 
 
-def get_llm_client(settings: Settings) -> LLMClient:
+def get_llm_client(
+    settings: Settings, provider: LLMProvider | None = None, model: str | None = None
+) -> LLMClient:
     """LLMClient for the configured provider, logged and traced to Langfuse when keys are set."""
     observers = _observers(settings)
-    return ObservedLLMClient(_provider_client(settings), observers=observers)
+    client = _provider_client(settings, provider or settings.llm_provider, model)
+    return ObservedLLMClient(client, observers=observers)
 
 
-def _provider_client(settings: Settings) -> LLMClient:
-    """LLMClient for the configured provider with timeout and retries applied."""
-    match settings.llm_provider:
+def _provider_client(settings: Settings, provider: LLMProvider, model: str | None) -> LLMClient:
+    """LLMClient for the provider with timeout and retries applied.
+
+    Uses the provider's model from settings when model is None.
+    """
+    match provider:
         case "anthropic":
             key = settings.anthropic_api_key
             anthropic_sdk = AsyncAnthropic(
@@ -45,12 +51,12 @@ def _provider_client(settings: Settings) -> LLMClient:
                 timeout=settings.llm_timeout_seconds,
                 max_retries=settings.llm_max_retries,
             )
-            return AnthropicClient(anthropic_sdk, model=settings.anthropic_model)
+            return AnthropicClient(anthropic_sdk, model=model or settings.anthropic_model)
         case "ollama":
             ollama_sdk = AsyncClient(
                 host=settings.ollama_host, timeout=settings.llm_timeout_seconds
             )
-            return OllamaClient(ollama_sdk, model=settings.ollama_model)
+            return OllamaClient(ollama_sdk, model=model or settings.ollama_model)
         case _:
             # Throw exception for unsupported provider.
-            assert_never(settings.llm_provider)
+            assert_never(provider)

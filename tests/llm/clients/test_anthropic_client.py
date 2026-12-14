@@ -1,10 +1,13 @@
 import asyncio
+import base64
+import io
 import json
 from typing import Any
 
 import httpx2
 import pytest
 from anthropic import AsyncAnthropic
+from PIL import Image
 
 from tidy_desktop.llm.clients.anthropic_client import AnthropicClient
 from tidy_desktop.llm.clients.types import LLMClient, Message
@@ -81,3 +84,25 @@ def test_omits_system_when_not_given() -> None:
     asyncio.run(client.complete([Message(role="user", content="hi")]))
 
     assert "system" not in requests[0]
+
+
+def test_sends_images_as_base64_blocks_before_the_text() -> None:
+    buffer = io.BytesIO()
+    Image.new("RGB", (4, 4)).save(buffer, format="JPEG")
+    image = buffer.getvalue()
+    requests: list[dict[str, Any]] = []
+    client = make_client(requests)
+
+    asyncio.run(client.complete([Message(role="user", content="Describe this.", images=(image,))]))
+
+    image_block = {
+        "type": "image",
+        "source": {
+            "type": "base64",
+            "media_type": "image/jpeg",
+            "data": base64.b64encode(image).decode(),
+        },
+    }
+    assert requests[0]["messages"] == [
+        {"role": "user", "content": [image_block, {"type": "text", "text": "Describe this."}]}
+    ]

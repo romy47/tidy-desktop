@@ -3,8 +3,8 @@
 import pytesseract
 from PIL.Image import Image
 
-from tidy_desktop.processing_pipeline.ocr.types import OcrEngine
-from tidy_desktop.processing_pipeline.types import TextSource
+from tidy_desktop.processing_pipeline.core.types import TextSource
+from tidy_desktop.processing_pipeline.engines.ocr.types import OcrEngine
 
 
 class TesseractOcrEngine(OcrEngine):

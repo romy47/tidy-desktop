@@ -7,6 +7,10 @@ from typing import Literal, Self
 from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from tidy_desktop.processing_pipeline.engines.image_caption.types import ImageCaptionPdfPages
+
+LLMProvider = Literal["anthropic", "ollama"]
+
 
 class Settings(BaseSettings):
     """App config, loaded automatically because it inherits BaseSettings.
@@ -20,7 +24,7 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
     # Which backend get_llm_client() returns.
-    llm_provider: Literal["anthropic", "ollama"] = "anthropic"
+    llm_provider: LLMProvider = "anthropic"
     llm_timeout_seconds: float = 60.0
 
     # Anthropic-specific settings
@@ -31,6 +35,15 @@ class Settings(BaseSettings):
     # Ollama-specific settings
     ollama_host: str = "http://localhost:11434"
     ollama_model: str = "gemma4:e4b"
+
+    # Image caption settings
+    # Captions run on the local model unless set to anthropic.
+    image_caption_provider: LLMProvider = "ollama"
+    # Empty means the provider's model above (OLLAMA_MODEL or ANTHROPIC_MODEL).
+    image_caption_model: str | None = None
+    # Which pages of a scanned PDF get captioned: first, or all up to the max.
+    image_caption_pdf_pages: ImageCaptionPdfPages = ImageCaptionPdfPages.FIRST
+    image_caption_pdf_max_pages: int = Field(default=10, ge=1)
 
     # Langfuse-specific settings
     langfuse_public_key: str | None = None

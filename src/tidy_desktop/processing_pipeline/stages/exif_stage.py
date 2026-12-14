@@ -8,7 +8,7 @@ from PIL import ExifTags
 from PIL import Image as PILImage
 from PIL.Image import Exif
 
-from tidy_desktop.processing_pipeline.types import (
+from tidy_desktop.processing_pipeline.core.types import (
     IMAGE_FILE_TYPES,
     GpsLocation,
     PhotoMetadata,
