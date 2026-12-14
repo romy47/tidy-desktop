@@ -14,8 +14,8 @@ from reportlab.graphics.shapes import Drawing
 from reportlab.lib.pagesizes import LETTER
 from reportlab.pdfgen.canvas import Canvas
 
-from tools.fake_files.content import WATERMARK, Doc
-from tools.fake_files.office import render_docx, render_pptx, render_xlsx
+from evals.datasets.fake_downloads.content import WATERMARK, Doc
+from evals.datasets.fake_downloads.office import render_docx, render_pptx, render_xlsx
 
 # Where each column of a row starts: on a PDF page, and on an image from the text's left edge.
 PDF_COLUMNS = [72, 220, 460]

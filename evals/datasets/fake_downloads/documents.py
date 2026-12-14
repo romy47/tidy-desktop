@@ -4,7 +4,7 @@ from datetime import datetime
 
 from faker import Faker
 
-from tools.fake_files.content import Doc
+from evals.datasets.fake_downloads.content import Doc
 
 TOPICS = ["Website redesign", "Q3 marketing plan", "Office move", "Hiring", "Budget review"]
 BUDGET_LINES = ["Rent", "Groceries", "Utilities", "Transport", "Phone", "Eating out", "Savings"]

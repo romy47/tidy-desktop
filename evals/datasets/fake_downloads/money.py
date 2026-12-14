@@ -4,7 +4,7 @@ from datetime import datetime, timedelta
 
 from faker import Faker
 
-from tools.fake_files.content import Doc
+from evals.datasets.fake_downloads.content import Doc
 
 PAID_WITH = "VISA **** 4242 (test card)"
 ITEMS = [

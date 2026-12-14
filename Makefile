@@ -22,7 +22,7 @@ migration:
 
 # Generate a fake Downloads folder for testing: make fake-files count=30
 fake-files:
-	uv run python -m tools.fake_files --count $(or $(count),150)
+	uv run python -m evals.datasets.fake_downloads --count $(or $(count),150)
 
 fix:
 	uv run ruff format .

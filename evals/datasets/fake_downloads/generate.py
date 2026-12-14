@@ -10,9 +10,15 @@ from tempfile import TemporaryDirectory
 from faker import Faker
 from pydantic import BaseModel, ConfigDict
 
-from tools.fake_files.categories import CATEGORIES
-from tools.fake_files.clutter import duplicate_name, pack, partial_name, split_name, truncate_copy
-from tools.fake_files.render import render
+from evals.datasets.fake_downloads.categories import CATEGORIES
+from evals.datasets.fake_downloads.clutter import (
+    duplicate_name,
+    pack,
+    partial_name,
+    split_name,
+    truncate_copy,
+)
+from evals.datasets.fake_downloads.render import render
 
 FOLDER_NAMES = [
     "Old Stuff", "Taxes 2024", "Trip to Lisbon", "untitled folder", "Work",

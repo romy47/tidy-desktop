@@ -7,7 +7,7 @@ from typing import NotRequired, TypedDict
 
 from faker import Faker
 
-from tools.fake_files import admin, content, documents, money, photos, travel
+from evals.datasets.fake_downloads import admin, content, documents, money, photos, travel
 
 
 class Category(TypedDict):

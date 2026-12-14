@@ -4,7 +4,7 @@ from datetime import datetime, timedelta
 
 from faker import Faker
 
-from tools.fake_files.content import Doc
+from evals.datasets.fake_downloads.content import Doc
 
 # A made-up country, so no scan can pass for a real government document.
 COUNTRY = "Republic of Sampleland"

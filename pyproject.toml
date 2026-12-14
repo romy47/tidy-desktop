@@ -55,13 +55,13 @@ select = ["E", "F", "I", "B", "UP", "SIM"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["."]  # lets tests import tools.fake_files
+pythonpath = ["."]  # lets tests import evals.datasets.fake_downloads
 addopts = ["--import-mode=importlib", "-m", "not live"]
 markers = ["live: calls a real LLM provider (run with: uv run pytest -m live)"]
 
 [tool.mypy]
 strict = true
-files = ["src", "tests", "tools"]
+files = ["src", "tests", "evals"]
 # Name test modules by their folder (tests.files.test_router), so same-named files don't clash.
 mypy_path = "src"
 explicit_package_bases = true

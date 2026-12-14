@@ -1,4 +1,4 @@
-"""Command line: uv run python -m tools.fake_files --out fake_downloads"""
+"""Command line: uv run python -m evals.datasets.fake_downloads --out fake_downloads"""
 
 import argparse
 import json
@@ -6,7 +6,7 @@ from collections import Counter
 from datetime import datetime
 from pathlib import Path
 
-from tools.fake_files.generate import generate
+from evals.datasets.fake_downloads.generate import generate
 
 
 def main() -> None:
