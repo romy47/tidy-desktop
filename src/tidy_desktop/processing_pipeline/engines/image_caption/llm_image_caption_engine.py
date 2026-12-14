@@ -1,11 +1,10 @@
 """Captions images with a vision model, local through Ollama or Claude."""
 
-import io
-
 from PIL.Image import Image
 
 from tidy_desktop.llm.clients.types import LLMClient, Message
 from tidy_desktop.processing_pipeline.core.types import ImageCaption
+from tidy_desktop.processing_pipeline.core.utils.to_jpeg import to_jpeg
 from tidy_desktop.processing_pipeline.engines.image_caption.types import ImageCaptionEngine
 
 SYSTEM_PROMPT = (
@@ -30,7 +29,7 @@ class LlmImageCaptionEngine(ImageCaptionEngine):
         message = Message(
             role="user",
             content=USER_PROMPT,
-            images=tuple(self._to_jpeg(image) for image in images),
+            images=tuple(to_jpeg(image, self.max_edge, self.jpeg_quality) for image in images),
         )
         response = await self.client.complete(
             [message], system=SYSTEM_PROMPT, max_tokens=MAX_TOKENS
@@ -38,11 +37,3 @@ class LlmImageCaptionEngine(ImageCaptionEngine):
         return ImageCaption(
             text=response.text.strip(), model=response.model, page_count=len(images)
         )
-
-    def _to_jpeg(self, image: Image) -> bytes:
-        """A JPEG of the image, no larger than max_edge on its long side."""
-        resized = image.copy()
-        resized.thumbnail((self.max_edge, self.max_edge))
-        buffer = io.BytesIO()
-        resized.convert("RGB").save(buffer, format="JPEG", quality=self.jpeg_quality)
-        return buffer.getvalue()

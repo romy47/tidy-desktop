@@ -8,7 +8,7 @@ from tidy_desktop.processing_pipeline.core.types import TextSource
 
 
 class OcrEngine(Protocol):
-    """Reads the text in an image. Implemented by TesseractOcrEngine, a vision model later."""
+    """Reads the text in an image. Implemented by TesseractOcrEngine and VisionOcrEngine."""
 
     name: TextSource
 

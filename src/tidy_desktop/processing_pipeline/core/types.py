@@ -16,6 +16,7 @@ class TextSource(StrEnum):
 
     PYPDF = "pypdf"  # the text layer of a PDF
     TESSERACT = "tesseract"  # OCR
+    VISION_MODEL = "vision_model"  # OCR by a vision LLM, see VisionOcrEngine
 
 
 @dataclass(frozen=True)
