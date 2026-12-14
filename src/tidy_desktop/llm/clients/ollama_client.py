@@ -35,6 +35,7 @@ class OllamaClient(LLMClient):
             model=self._model,
             messages=params,
             options={"num_predict": max_tokens},
+            think=False,
         )
         latency_ms = (time.perf_counter() - start) * 1000
 
