@@ -4,7 +4,7 @@ from datetime import datetime, timedelta
 
 from faker import Faker
 
-from tools.fake_files.content import Doc
+from evals.datasets.fake_downloads.content import Doc
 
 # Made-up names, so nothing looks like it came from a real company.
 AIRLINES = ["Example Air", "Sample Airways", "Placeholder Airlines", "Fictional Jet"]

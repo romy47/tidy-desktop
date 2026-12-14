@@ -16,3 +16,8 @@ build/
 
 # Output of make fake-files
 /fake_downloads*
+
+# Downloaded eval datasets (make eval-data)
+/.cache/
+# Raw eval results; the markdown reports are committed
+/evals/extraction/results/*.json

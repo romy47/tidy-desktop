@@ -7,7 +7,8 @@ from typing import NotRequired, TypedDict
 
 from faker import Faker
 
-from tools.fake_files import admin, content, documents, money, photos, travel
+from evals.datasets.fake_downloads import admin, content, documents, money, photos, travel
+from evals.datasets.fake_downloads.types import Expected
 
 
 class Category(TypedDict):
@@ -16,8 +17,8 @@ class Category(TypedDict):
     formats: list[str]
     # Document categories make a Doc, and render.py draws it in the chosen format.
     content: NotRequired[Callable[[Faker, datetime], content.Doc]]
-    # Everything else writes its own file.
-    writer: NotRequired[Callable[[Faker, Path, str, datetime], None]]
+    # Everything else writes its own file, and returns what it put in it.
+    writer: NotRequired[Callable[[Faker, Path, str, datetime], Expected]]
 
 
 # Only realistic pairs: a boarding pass can be a PDF or a screenshot, never an mp3.

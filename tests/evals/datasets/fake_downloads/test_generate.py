@@ -11,8 +11,9 @@ import py7zr
 import pytest
 from PIL import Image
 
-from tools.fake_files.categories import CATEGORIES
-from tools.fake_files.generate import ManifestEntry, generate
+from evals.datasets.fake_downloads.categories import CATEGORIES
+from evals.datasets.fake_downloads.generate import generate
+from evals.datasets.fake_downloads.types import ManifestEntry
 
 NOW = datetime(2026, 12, 1, 12, 0)
 

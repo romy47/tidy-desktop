@@ -64,6 +64,15 @@ def test_sends_system_as_first_message_and_max_tokens_as_num_predict() -> None:
     assert sent["options"]["num_predict"] == 50
 
 
+def test_turns_thinking_off_so_tokens_go_to_the_answer() -> None:
+    requests: list[dict[str, Any]] = []
+    client = make_client(requests, API_RESPONSE)
+
+    asyncio.run(client.complete([Message(role="user", content="hi")], max_tokens=50))
+
+    assert requests[0]["think"] is False
+
+
 def test_counts_missing_prompt_tokens_as_zero() -> None:
     cached = {k: v for k, v in API_RESPONSE.items() if k != "prompt_eval_count"}
     client = make_client([], cached)

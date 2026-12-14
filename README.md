@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/assets/banner.svg" alt="tidy-desktop: private, local AI that turns a messy Downloads folder into an organized library you can ask questions about" width="100%">
+</p>
+
 # tidy-desktop
 
 Downloads and Desktop folders turn into junk drawers: a receipt next to a boarding pass, three
@@ -114,17 +118,33 @@ Alembic diffs them against the database and writes migrations to `migrations/ver
 
 ### Fake test files
 
-`tools/fake_files/` fills a folder with fake receipts, invoices, bills, bank statements, payslips,
+`evals/datasets/fake_downloads/` fills a folder with fake receipts, invoices, bills, bank statements, payslips,
 boarding passes, hotel and car bookings, event tickets, Word files, spreadsheets, slide decks,
 resumes, ID scans, tax forms, contracts, calendar invites, contact cards, screenshots, photos, nested folders, archives, half-finished downloads and duplicates, so
 the explorer has something to classify. Each category lists only the formats it really shows up in
 (a receipt can be a PDF, a screenshot, a photo or an email). The right answer for
-every file goes in a manifest next to the folder.
+every file goes in a manifest next to the folder: its category, and the text, EXIF and captions
+an extractor should find. Some text PDFs also get a scanned, image-only twin.
 
 ```bash
-make fake-files            # 150 items in fake_downloads/, labels in fake_downloads.manifest.json
+make eval-data             # once: 50 real receipts, scans, screenshots and photos from Hugging Face
+make fake-files            # 150 items plus the downloaded ones in fake_downloads/
 make fake-files count=30
 ```
 
-Everything is fake: made-up companies, `example.com` addresses, the 4242 test card, and a
-"SAMPLE · TEST DATA" stamp on every document.
+The generated files are fake: made-up companies, `example.com` addresses, the 4242 test card, and a
+"SAMPLE · TEST DATA" stamp on every document. The real ones come from CORD, RVL-CDIP, Screen2Words
+and COCO (licenses in `evals/datasets/public/download.py`) and are never committed.
+
+### Extraction eval
+
+`evals/extraction/` runs each pipeline stage with each engine over those files and scores it
+against the manifest: CER and WER for text, field matches for EXIF, and for captions embedding
+similarity to human captions plus a search test (recall@k, MRR). It also records latency, tokens
+and cost, and writes a markdown report to `evals/extraction/results/`.
+
+```bash
+ollama pull gemma4:e4b && ollama pull qwen3-vl:8b-instruct && ollama pull nomic-embed-text
+make eval-extraction                                  # free engines only
+make eval-extraction engines=tesseract,haiku label=x  # Claude only when named, capped at $0.50
+```

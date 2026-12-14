@@ -8,7 +8,7 @@ from openpyxl import Workbook
 from openpyxl.styles import Font
 from pptx import Presentation
 
-from tools.fake_files.content import WATERMARK, Doc
+from evals.datasets.fake_downloads.content import WATERMARK, Doc
 
 
 def render_docx(doc: Doc, path: Path) -> None:
