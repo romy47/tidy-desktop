@@ -1,10 +1,10 @@
 """Describes what images and scanned PDFs show, so later stages can sort photos and scans."""
 
-import asyncio
 import logging
 
 from tidy_desktop.processing_pipeline.core.types import Stage, StageContext
 from tidy_desktop.processing_pipeline.core.utils.load_page_images import load_page_images
+from tidy_desktop.processing_pipeline.core.utils.run_sync import run_sync
 from tidy_desktop.processing_pipeline.engines.image_caption.types import (
     ImageCaptionEngine,
     ImageCaptionPdfPages,
@@ -40,8 +40,8 @@ class ImageCaptionStage(Stage):
         max_pages = 1 if self.pdf_pages == ImageCaptionPdfPages.FIRST else self.pdf_max_pages
         pages = load_page_images(context.path, context.job.file_type, self.pdf_dpi, max_pages)
         # TODO: make the pipeline async (stages awaited by the runner, several files per worker),
-        # then await the engine here instead of blocking on asyncio.run.
-        caption = asyncio.run(self.engine.caption(pages))
+        # then await the engine here instead of blocking on run_sync.
+        caption = run_sync(self.engine.caption(pages))
 
         logger.info("captioned %s with %s: %s", context.path, caption.model, caption.text)
         context.image_caption = caption
