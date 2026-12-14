@@ -3,7 +3,7 @@ import shutil
 import pytest
 from PIL import Image, ImageDraw, ImageFont
 
-from tidy_desktop.processing_pipeline.ocr.tesseract_ocr_engine import TesseractOcrEngine
+from tidy_desktop.processing_pipeline.engines.ocr.tesseract_ocr_engine import TesseractOcrEngine
 
 pytestmark = pytest.mark.skipif(
     shutil.which("tesseract") is None, reason="tesseract is not installed"

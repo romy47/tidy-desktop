@@ -2,8 +2,8 @@ from pathlib import Path
 
 import pytest
 
-from tidy_desktop.processing_pipeline.runner import PipelineRunner
-from tidy_desktop.processing_pipeline.types import StageContext
+from tidy_desktop.processing_pipeline.core.runner import PipelineRunner
+from tidy_desktop.processing_pipeline.core.types import StageContext
 from tidy_desktop.processing_queue.types import Job
 
 

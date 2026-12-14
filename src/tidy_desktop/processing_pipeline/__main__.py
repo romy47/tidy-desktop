@@ -10,12 +10,17 @@ from pillow_heif import register_heif_opener
 
 from tidy_desktop.config import get_settings
 from tidy_desktop.db import SessionLocal
-from tidy_desktop.processing_pipeline.ocr.tesseract_ocr_engine import TesseractOcrEngine
-from tidy_desktop.processing_pipeline.runner import PipelineRunner
+from tidy_desktop.llm.factory import get_llm_client
+from tidy_desktop.processing_pipeline.core.runner import PipelineRunner
+from tidy_desktop.processing_pipeline.core.worker import Worker
+from tidy_desktop.processing_pipeline.engines.image_caption.llm_image_caption_engine import (
+    LlmImageCaptionEngine,
+)
+from tidy_desktop.processing_pipeline.engines.ocr.tesseract_ocr_engine import TesseractOcrEngine
 from tidy_desktop.processing_pipeline.stages.exif_stage import ExifStage
+from tidy_desktop.processing_pipeline.stages.image_caption_stage import ImageCaptionStage
 from tidy_desktop.processing_pipeline.stages.ocr_stage import OcrStage
 from tidy_desktop.processing_pipeline.stages.pdf_text_stage import PdfTextStage
-from tidy_desktop.processing_pipeline.worker import Worker
 from tidy_desktop.processing_queue.sqlite_job_queue import SqliteJobQueue
 
 
@@ -29,9 +34,22 @@ def main() -> None:
         visibility_timeout=timedelta(seconds=settings.worker_visibility_timeout_seconds),
         backoff_base=timedelta(seconds=settings.worker_backoff_base_seconds),
     )
+    caption_client = get_llm_client(
+        settings, provider=settings.image_caption_provider, model=settings.image_caption_model
+    )
+    stages = [
+        PdfTextStage(),
+        OcrStage(TesseractOcrEngine()),
+        ExifStage(),
+        ImageCaptionStage(
+            LlmImageCaptionEngine(caption_client),
+            pdf_pages=settings.image_caption_pdf_pages,
+            pdf_max_pages=settings.image_caption_pdf_max_pages,
+        ),
+    ]
     worker = Worker(
         queue,
-        PipelineRunner([PdfTextStage(), OcrStage(TesseractOcrEngine()), ExifStage()]),
+        PipelineRunner(stages),
         poll_interval=settings.worker_poll_interval_seconds,
         heartbeat_interval=settings.worker_heartbeat_seconds,
     )

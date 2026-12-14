@@ -47,6 +47,15 @@ class PhotoMetadata:
     height: int
 
 
+@dataclass(frozen=True)
+class ImageCaption:
+    """What the image_caption stage says an image or scanned PDF shows."""
+
+    text: str  # a short description of what is shown, not text read from the file
+    model: str  # the model that wrote it, e.g. "gemma4:e4b"
+    page_count: int  # pages the caption covers: 1 for an image
+
+
 @dataclass
 class StageContext:
     """Passed through every stage of one run. A stage reads earlier results and adds its own."""
@@ -56,6 +65,16 @@ class StageContext:
     pdf_text: ExtractedText | None = None  # saved by extract_text
     ocr_text: ExtractedText | None = None  # saved by ocr
     photo_metadata: PhotoMetadata | None = None  # saved by exif
+    image_caption: ImageCaption | None = None  # saved by image_caption
+
+    @property
+    def is_image_or_scanned_pdf(self) -> bool:
+        """True for an image, or a PDF that extract_text found no text in."""
+        if self.job.file_type in IMAGE_FILE_TYPES:
+            return True
+        if self.job.file_type == "pdf":
+            return self.pdf_text is not None and self.pdf_text.text == ""
+        return False
 
     @property
     def text(self) -> str | None:

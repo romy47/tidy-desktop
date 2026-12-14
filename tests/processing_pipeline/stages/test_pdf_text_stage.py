@@ -4,8 +4,8 @@ import pytest
 from pypdf.errors import PdfReadError
 from reportlab.pdfgen.canvas import Canvas
 
+from tidy_desktop.processing_pipeline.core.types import ExtractedText, StageContext, TextSource
 from tidy_desktop.processing_pipeline.stages.pdf_text_stage import PdfTextStage
-from tidy_desktop.processing_pipeline.types import ExtractedText, StageContext, TextSource
 from tidy_desktop.processing_queue.types import Job
 
 

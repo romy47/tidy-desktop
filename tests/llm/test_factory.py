@@ -31,6 +31,26 @@ def test_builds_ollama_client() -> None:
     assert isinstance(client.wrapped, OllamaClient)
 
 
+def test_provider_and_model_replace_the_configured_ones() -> None:
+    settings = Settings(_env_file=None, llm_provider="anthropic")  # type: ignore[call-arg]
+
+    client = get_llm_client(settings, provider="ollama", model="llava:7b")
+
+    assert isinstance(client, ObservedLLMClient)
+    assert isinstance(client.wrapped, OllamaClient)
+    assert client.wrapped._model == "llava:7b"
+
+
+def test_provider_without_model_uses_that_provider_model() -> None:
+    settings = Settings(_env_file=None, ollama_model="gemma4:e4b")  # type: ignore[call-arg]
+
+    client = get_llm_client(settings, provider="ollama")
+
+    assert isinstance(client, ObservedLLMClient)
+    assert isinstance(client.wrapped, OllamaClient)
+    assert client.wrapped._model == "gemma4:e4b"
+
+
 def test_langfuse_tracing_only_when_keys_are_set() -> None:
     without_keys = Settings(_env_file=None)  # type: ignore[call-arg]
     with_keys = Settings(

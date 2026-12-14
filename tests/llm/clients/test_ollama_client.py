@@ -1,9 +1,12 @@
 import asyncio
+import base64
+import io
 import json
 from typing import Any
 
 import httpx
 from ollama import AsyncClient
+from PIL import Image
 
 from tidy_desktop.llm.clients.ollama_client import OllamaClient
 from tidy_desktop.llm.clients.types import LLMClient, Message
@@ -68,3 +71,21 @@ def test_counts_missing_prompt_tokens_as_zero() -> None:
     response = asyncio.run(client.complete([Message(role="user", content="hi")]))
 
     assert response.input_tokens == 0
+
+
+def test_sends_images_as_base64_on_the_message() -> None:
+    buffer = io.BytesIO()
+    Image.new("RGB", (4, 4)).save(buffer, format="JPEG")
+    image = buffer.getvalue()
+    requests: list[dict[str, Any]] = []
+    client = make_client(requests, API_RESPONSE)
+
+    asyncio.run(client.complete([Message(role="user", content="Describe this.", images=(image,))]))
+
+    assert requests[0]["messages"] == [
+        {
+            "role": "user",
+            "content": "Describe this.",
+            "images": [base64.b64encode(image).decode()],
+        }
+    ]
