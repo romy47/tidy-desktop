@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/assets/banner.svg" alt="tidy-desktop: private, local AI that turns a messy Downloads folder into an organized library you can ask questions about" width="100%">
+</p>
+
 # tidy-desktop
 
 Downloads and Desktop folders turn into junk drawers: a receipt next to a boarding pass, three
