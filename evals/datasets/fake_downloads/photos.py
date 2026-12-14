@@ -4,7 +4,9 @@ from datetime import datetime
 from pathlib import Path
 
 from faker import Faker
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import ExifTags, Image, ImageDraw, ImageFilter
+
+from evals.datasets.fake_downloads.types import Expected, ExpectedLocation, ExpectedPhoto
 
 PHONES = [("Apple", "iPhone 15"), ("Apple", "iPhone 13 mini"), ("Google", "Pixel 8")]
 
@@ -13,8 +15,35 @@ MAKE, MODEL, DATETIME = 0x010F, 0x0110, 0x0132
 EXIF_IFD, DATETIME_ORIGINAL = 0x8769, 0x9003
 
 
-def write_photo(fake: Faker, path: Path, fmt: str, when: datetime) -> None:
-    """A sky, a sun, some hills and blurry trees, saved like a phone would."""
+def random_location(fake: Faker) -> ExpectedLocation:
+    """Somewhere a holiday photo could be taken, rounded to 6 decimals like a phone does."""
+    return ExpectedLocation(
+        latitude=round(fake.random.uniform(-60, 70), 6),
+        longitude=round(fake.random.uniform(-180, 180), 6),
+    )
+
+
+def gps_ifd(location: ExpectedLocation) -> dict[int, object]:
+    """The EXIF GPS tags for location: N/S and E/W refs plus degrees, minutes and seconds."""
+    return {
+        ExifTags.GPS.GPSVersionID: b"\x02\x02\x00\x00",
+        ExifTags.GPS.GPSLatitudeRef: "N" if location.latitude >= 0 else "S",
+        ExifTags.GPS.GPSLatitude: _degrees_minutes_seconds(location.latitude),
+        ExifTags.GPS.GPSLongitudeRef: "E" if location.longitude >= 0 else "W",
+        ExifTags.GPS.GPSLongitude: _degrees_minutes_seconds(location.longitude),
+    }
+
+
+def _degrees_minutes_seconds(decimal_degrees: float) -> tuple[float, float, float]:
+    """Turns -38.71 into (38.0, 42.0, 36.0). The sign goes in the ref tag instead."""
+    total_seconds = abs(decimal_degrees) * 3600
+    degrees, rest = divmod(total_seconds, 3600)
+    minutes, seconds = divmod(rest, 60)
+    return float(degrees), float(minutes), round(seconds, 4)
+
+
+def write_photo(fake: Faker, path: Path, fmt: str, when: datetime) -> Expected:
+    """A sky, a sun, some hills and blurry trees, saved like a phone would, with GPS."""
     width, height = 1600, 1200
     image = Image.new("RGB", (width, height))
     draw = ImageDraw.Draw(image)
@@ -41,6 +70,12 @@ def write_photo(fake: Faker, path: Path, fmt: str, when: datetime) -> None:
     exif = Image.Exif()
     exif[MAKE], exif[MODEL], exif[DATETIME] = make, model, stamp
     exif.get_ifd(EXIF_IFD)[DATETIME_ORIGINAL] = stamp
-    # TODO: add GPS coordinates, so the explorer can group photos by place
+    location = random_location(fake)
+    exif.get_ifd(ExifTags.IFD.GPSInfo).update(gps_ifd(location))
     # TODO: save .heic too (needs pillow-heif), since that is what iPhones really write
     image.save(path, format="JPEG" if fmt == "jpg" else fmt.upper(), quality=88, exif=exif)
+    taken_at = when.replace(microsecond=0)  # EXIF keeps whole seconds
+    photo = ExpectedPhoto(
+        camera_make=make, camera_model=model, taken_at=taken_at, location=location
+    )
+    return Expected(photo=photo)

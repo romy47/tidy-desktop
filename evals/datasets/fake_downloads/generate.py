@@ -8,7 +8,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from faker import Faker
-from pydantic import BaseModel, ConfigDict
+from PIL import Image
 
 from evals.datasets.fake_downloads.categories import CATEGORIES
 from evals.datasets.fake_downloads.clutter import (
@@ -18,7 +18,10 @@ from evals.datasets.fake_downloads.clutter import (
     split_name,
     truncate_copy,
 )
-from evals.datasets.fake_downloads.render import render
+from evals.datasets.fake_downloads.content import Doc, doc_text
+from evals.datasets.fake_downloads.render import render, render_scanned_pdf
+from evals.datasets.fake_downloads.types import DatasetName, Expected, ManifestEntry
+from evals.datasets.public.download import load_cached
 
 FOLDER_NAMES = [
     "Old Stuff", "Taxes 2024", "Trip to Lisbon", "untitled folder", "Work",
@@ -27,23 +30,20 @@ FOLDER_NAMES = [
 ARCHIVE_NAMES = ["Archive", "documents", "files", "project-export", "scans", "download"]
 
 
-class ManifestEntry(BaseModel):
-    """The right answer for one generated file or folder."""
-
-    model_config = ConfigDict(frozen=True)
-
-    path: str  # relative to the output folder; folders end with "/"
-    category: str
-    format: str
-    duplicate_of: str | None = None  # path of the original, when this is a copy
-
-
 def generate(
-    out_dir: Path, count: int, seed: int, now: datetime, duplicates: float = 0.1
+    out_dir: Path,
+    count: int,
+    seed: int,
+    now: datetime,
+    duplicates: float = 0.1,
+    scans: int = 20,
+    public_dir: Path | None = None,
 ) -> list[ManifestEntry]:
     """Write count top-level items into out_dir, cycling through every category.
 
-    Then copy a share of the top-level files (duplicates=0.1 is about one in ten).
+    Then copy a share of the top-level files (duplicates=0.1 is about one in ten), add an
+    image-only scan of up to scans of the top-level text PDFs, and mix in every public sample
+    make eval-data saved in public_dir.
     """
     if out_dir.exists() and any(out_dir.iterdir()):
         raise FileExistsError(f"{out_dir} is not empty; pick a new folder")
@@ -55,7 +55,11 @@ def generate(
     entries: list[ManifestEntry] = []
     for i in range(count):
         entries += make_item(fake, out_dir, out_dir, names[i % len(names)], now)
-    return entries + make_duplicates(fake, out_dir, entries, round(count * duplicates))
+    entries += make_duplicates(fake, out_dir, entries, round(count * duplicates))
+    entries += make_scanned_twins(fake, out_dir, entries, scans)
+    if public_dir is not None:
+        entries += mix_in_public(fake, out_dir, public_dir, now)
+    return entries
 
 
 def make_item(
@@ -72,14 +76,25 @@ def make_item(
         doc = spec["content"](fake, when)
         path = unique_path(folder / file_name(fake, fmt, when, doc.stem))
         render(doc, path, fmt, when, fake.random)
+        expected = expected_text(doc, fmt)
     elif "writer" in spec:
         path = unique_path(folder / file_name(fake, fmt, when, category))
-        spec["writer"](fake, path, fmt, when)
+        expected = spec["writer"](fake, path, fmt, when)
     else:
         raise ValueError(f"{category} has no content, writer or builder")
 
     os.utime(path, (when.timestamp(), when.timestamp()))  # file dates match the content
-    return [ManifestEntry(path=path.relative_to(root).as_posix(), category=category, format=fmt)]
+    relative = path.relative_to(root).as_posix()
+    return [ManifestEntry(path=relative, category=category, format=fmt, expected=expected)]
+
+
+def expected_text(doc: Doc, fmt: str) -> Expected | None:
+    """The text a reader sees in a PDF, screenshot or paper photo. None for other formats."""
+    if fmt in ("pdf", "jpg"):
+        return Expected(text=doc_text(doc))
+    if fmt == "png":
+        return Expected(text=f"{doc.title}\n{doc_text(doc)}")  # the window bar shows the title too
+    return None
 
 
 def make_nested_folder(
@@ -146,6 +161,66 @@ def make_duplicates(
         copy = original.model_copy(update={"path": path.name, "duplicate_of": original.path})
         copies.append(copy)
     return copies
+
+
+def make_scanned_twins(
+    fake: Faker, root: Path, entries: list[ManifestEntry], count: int
+) -> list[ManifestEntry]:
+    """Print some top-level text PDFs and scan them back in, as "<name>_scanned.pdf".
+
+    Each scan has no text layer, points back with scan_of and expects the same text.
+    """
+    originals = [
+        e
+        for e in entries
+        if e.format == "pdf" and "/" not in e.path and e.duplicate_of is None and e.expected
+    ]
+    scans = []
+    for original in fake.random.sample(originals, min(count, len(originals))):
+        source = root / original.path
+        path = source.with_name(f"{source.stem}_scanned.pdf")
+        render_scanned_pdf(source, path, fake.random)
+        shutil.copystat(source, path)
+        scans.append(original.model_copy(update={"path": path.name, "scan_of": original.path}))
+    return scans
+
+
+def mix_in_public(fake: Faker, root: Path, public_dir: Path, now: datetime) -> list[ManifestEntry]:
+    """Copy every downloaded public sample into root, named the way it would arrive.
+
+    A CORD receipt or COCO photo becomes "IMG_1234.jpg", a Screen2Words screen a macOS-style
+    "Screenshot ... .png", and an RVL-CDIP scan an image-only PDF. Each entry names its
+    dataset and expects the sample's text and captions. Nothing when public_dir is empty.
+    """
+    entries = []
+    for n, sample in enumerate(load_cached(public_dir), start=1):
+        when = random_date(fake, now)
+        fmt = PUBLIC_FORMATS[sample.dataset]
+        name = f"Scan_{n:04}.pdf" if fmt == "pdf" else file_name(fake, fmt, when, sample.file)
+        path = unique_path(root / name)
+        with Image.open(public_dir / sample.dataset / sample.file) as image:
+            image.convert("RGB").save(path, format="JPEG" if fmt == "jpg" else fmt.upper())
+        os.utime(path, (when.timestamp(), when.timestamp()))
+        expected = Expected(text=sample.text, captions=sample.captions)
+        entries.append(
+            ManifestEntry(
+                path=path.name,
+                category=sample.category,
+                format=fmt,
+                dataset=sample.dataset,
+                expected=expected,
+            )
+        )
+    return entries
+
+
+# How each public dataset's files would land in Downloads.
+PUBLIC_FORMATS = {
+    DatasetName.CORD: "jpg",  # a phone photo of a receipt
+    DatasetName.COCO: "jpg",
+    DatasetName.SCREEN2WORDS: "png",
+    DatasetName.RVL_CDIP: "pdf",  # an office scanner's output
+}
 
 
 # Categories that generate.py builds out of the other categories, instead of drawing them.

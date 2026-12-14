@@ -7,6 +7,7 @@ from email.message import EmailMessage
 from email.utils import format_datetime
 from pathlib import Path
 
+import pypdfium2
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 from reportlab.graphics import renderPDF
 from reportlab.graphics.barcode.qr import QrCodeWidget
@@ -19,6 +20,7 @@ from evals.datasets.fake_downloads.office import render_docx, render_pptx, rende
 
 # Where each column of a row starts: on a PDF page, and on an image from the text's left edge.
 PDF_COLUMNS = [72, 220, 460]
+SCAN_DPI = 200
 IMAGE_COLUMNS = [0, 200, 520]
 
 
@@ -81,6 +83,27 @@ def render_pdf(doc: Doc, path: Path) -> None:
     pdf.setFont("Helvetica-Oblique", 9)
     pdf.drawString(72, 54, doc.footer)
     pdf.save()
+
+
+def render_scanned_pdf(source: Path, dest: Path, rng: random.Random) -> None:
+    """An image-only PDF of source, like a page run through an office scanner.
+
+    Each page is rendered at 200 dpi, turned a little, greyed and given some noise, then saved
+    as a picture with no text layer, so only OCR can read it.
+    """
+    pdf = pypdfium2.PdfDocument(source)
+    try:
+        pages = [_scan(page.render(scale=SCAN_DPI / 72).to_pil(), rng) for page in pdf]
+    finally:
+        pdf.close()
+    pages[0].save(dest, "PDF", save_all=True, append_images=pages[1:], resolution=SCAN_DPI)
+
+
+def _scan(page: Image.Image, rng: random.Random) -> Image.Image:
+    """A page as a scanner sees it: grey, a little crooked, a little noisy."""
+    grey = page.convert("L").rotate(rng.uniform(-1.5, 1.5), expand=True, fillcolor=255)
+    noise = Image.effect_noise(grey.size, 24)
+    return Image.blend(grey, noise, 0.08).filter(ImageFilter.GaussianBlur(0.6))
 
 
 def render_screen(doc: Doc, path: Path) -> None:

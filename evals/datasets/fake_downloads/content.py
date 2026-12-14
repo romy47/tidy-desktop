@@ -25,6 +25,18 @@ class Doc(BaseModel):
     paper_size: tuple[int, int] = (800, 1100)  # pixels in a jpg photo; an ID card is wide
 
 
+def doc_text(doc: Doc) -> str:
+    """The text a reader sees on the rendered page, one line each, top to bottom.
+
+    Title, subtitle, each row with its cells joined by a space, footer, then the watermark.
+    Empty parts are left out. Used as the expected text for PDFs, screenshots and paper photos.
+    """
+    lines = [doc.title, doc.subtitle]
+    lines += [" ".join(cell for cell in row if cell) for row in doc.rows]
+    lines += [doc.footer, WATERMARK]
+    return "\n".join(line for line in lines if line)
+
+
 def screenshot(fake: Faker, when: datetime) -> Doc:
     """A window from some app: a chat, a settings page or an error."""
     kind = fake.random_element(["chat", "settings", "error"])
