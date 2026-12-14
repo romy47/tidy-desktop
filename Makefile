@@ -1,4 +1,4 @@
-.PHONY: run watch work migrate migration fake-files fix-check fix lint type-check test check
+.PHONY: run watch work migrate migration fake-files eval-data eval-extraction fix-check fix lint type-check test check
 
 run: migrate
 	uv run uvicorn tidy_desktop.app:app --reload
@@ -41,3 +41,12 @@ test:
 check: lint type-check test
 
 fix-check: fix check
+
+# Download small fixed samples of public datasets for the extraction eval (once).
+eval-data:
+	uv run python -m evals.datasets.public.download
+
+# Score text, EXIF and caption extraction. Free engines only, unless named:
+# make eval-extraction engines=tesseract,gemma4,haiku label=sync-baseline
+eval-extraction:
+	uv run python -m evals.extraction $(if $(engines),--engines $(engines)) $(if $(label),--label $(label)) $(if $(max_files),--max-files $(max_files))
