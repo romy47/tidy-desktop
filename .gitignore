@@ -21,3 +21,4 @@ build/
 /.cache/
 # Raw eval results; the markdown reports are committed
 /evals/extraction/results/*.json
+/evals/classification/results/*.json

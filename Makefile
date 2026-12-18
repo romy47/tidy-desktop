@@ -1,4 +1,4 @@
-.PHONY: run watch work migrate migration fake-files eval-data eval-extraction fix-check fix lint type-check test check
+.PHONY: run watch work migrate migration fake-files eval-data eval-extraction eval-classification fix-check fix lint type-check test check
 
 run: migrate
 	uv run uvicorn tidy_desktop.app:app --reload
@@ -50,3 +50,8 @@ eval-data:
 # make eval-extraction engines=tesseract,gemma4,haiku label=sync-baseline
 eval-extraction:
 	uv run python -m evals.extraction $(if $(engines),--engines $(engines)) $(if $(label),--label $(label)) $(if $(max_files),--max-files $(max_files))
+
+# Score a classifier against the fake files' right answers. Free unless it calls a model.
+# make eval-classification classifier=always_other label=baseline
+eval-classification:
+	uv run python -m evals.classification $(if $(classifier),--classifier $(classifier)) $(if $(label),--label $(label))

@@ -4,7 +4,9 @@ from collections.abc import Sequence
 from datetime import datetime
 
 from faker import Faker
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
+
+from evals.datasets.fake_downloads.types import ExpectedFields
 
 # Stamped on every document, so nothing can pass for a real one.
 WATERMARK = "SAMPLE · TEST DATA"
@@ -23,6 +25,8 @@ class Doc(BaseModel):
     footer: str = ""
     code: str | None = None  # data for a QR code or barcode, e.g. on a boarding pass
     paper_size: tuple[int, int] = (800, 1100)  # pixels in a jpg photo; an ID card is wide
+    # The key details this doc prints, for the 3 types with fields; None for the rest.
+    fields: ExpectedFields | None = Field(default=None, discriminator="type")
 
 
 def doc_text(doc: Doc) -> str:

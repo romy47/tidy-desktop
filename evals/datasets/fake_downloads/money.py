@@ -1,10 +1,12 @@
 """Money documents: receipts, invoices, bills, statements and payslips."""
 
 from datetime import datetime, timedelta
+from decimal import Decimal
 
 from faker import Faker
 
 from evals.datasets.fake_downloads.content import Doc
+from evals.datasets.fake_downloads.types import ExpectedInvoice, ExpectedReceipt
 
 PAID_WITH = "VISA **** 4242 (test card)"
 ITEMS = [
@@ -23,6 +25,11 @@ MERCHANTS = [
     "Streaming service", "Bookstore", "Transit pass", "Hardware store",
 ]  # fmt: skip
 JOBS = ["Software Developer", "Data Analyst", "Barista", "Nurse", "Designer", "Accountant"]
+
+
+def money(amount: float) -> Decimal:
+    """An amount as printed, to the cent, so it compares exactly with the page."""
+    return Decimal(f"{amount:.2f}")
 
 
 def receipt(fake: Faker, when: datetime) -> Doc:
@@ -48,6 +55,12 @@ def receipt(fake: Faker, when: datetime) -> Doc:
         subtitle=store,
         rows=rows,
         footer=f"Order #{order} · {when:%b %d, %Y %H:%M}",
+        fields=ExpectedReceipt(
+            merchant=store,
+            total=money(subtotal + tax),
+            currency="USD",
+            purchased_at=when.replace(second=0, microsecond=0),  # the footer shows minutes
+        ),
     )
 
 
@@ -71,6 +84,14 @@ def invoice(fake: Faker, when: datetime) -> Doc:
         subtitle=seller,
         rows=rows,
         footer=f"Issued {when:%b %d, %Y} · Due {when + timedelta(days=30):%b %d, %Y}",
+        fields=ExpectedInvoice(
+            issuer=seller,
+            number=number,
+            total=money(total),
+            currency="USD",
+            issued=when.date(),
+            due=(when + timedelta(days=30)).date(),
+        ),
     )
 
 
@@ -80,19 +101,29 @@ def utility_bill(fake: Faker, when: datetime) -> Doc:
     unit, price = UTILITIES[provider]
     usage = fake.random_int(20, 900)
     start = when - timedelta(days=30)
+    account = fake.numerify("TEST-####-####")
+    due = when + timedelta(days=21)
     return Doc(
         stem=f"{provider.split()[1]}_Bill_{when:%b_%Y}",
         title="Your bill",
         subtitle=provider,
         rows=[
-            ("Account no.", fake.numerify("TEST-####-####")),
+            ("Account no.", account),
             ("Service address", fake.street_address()),
             ("Billing period", f"{start:%b %d} - {when:%b %d, %Y}"),
             ("Usage", f"{usage} {unit}"),
             ("Amount due", f"${usage * price:,.2f}"),
-            ("Due date", f"{when + timedelta(days=21):%b %d, %Y}"),
+            ("Due date", f"{due:%b %d, %Y}"),
         ],
         footer="Pay online or set up automatic payments",
+        # A bill prints a billing period, not an issue date, so issued stays None.
+        fields=ExpectedInvoice(
+            issuer=provider,
+            number=account,
+            total=money(usage * price),
+            currency="USD",
+            due=due.date(),
+        ),
     )
 
 
