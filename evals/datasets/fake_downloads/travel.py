@@ -5,6 +5,8 @@ from datetime import datetime, timedelta
 from faker import Faker
 
 from evals.datasets.fake_downloads.content import Doc
+from evals.datasets.fake_downloads.money import money
+from evals.datasets.fake_downloads.types import ExpectedTravel, TravelKind
 
 # Made-up names, so nothing looks like it came from a real company.
 AIRLINES = ["Example Air", "Sample Airways", "Placeholder Airlines", "Fictional Jet"]
@@ -26,6 +28,11 @@ EVENTS = [
 def _booking_ref(fake: Faker) -> str:
     """Six letters and digits with no look-alikes such as O and 0."""
     return fake.bothify("??????", letters="ABCDEFGHJKLMNPQRSTUVWXYZ23456789")
+
+
+def at(day: datetime, hour: int) -> datetime:
+    """That day at a whole hour, e.g. a hotel's 3:00 PM check-in."""
+    return day.replace(hour=hour, minute=0, second=0, microsecond=0)
 
 
 def boarding_pass(fake: Faker, when: datetime) -> Doc:
@@ -53,6 +60,12 @@ def boarding_pass(fake: Faker, when: datetime) -> Doc:
         ],
         footer="Gate closes 20 minutes before departure",
         code=f"M1{passenger.replace(' ', '/')} E{booking} {origin}{destination}{flight} {seat}",
+        fields=ExpectedTravel(
+            kind=TravelKind.FLIGHT,
+            provider=airline,
+            reference=booking,
+            starts_at=when.replace(second=0, microsecond=0),  # date and boarding time
+        ),
     )
 
 
@@ -76,6 +89,15 @@ def hotel_booking(fake: Faker, when: datetime) -> Doc:
             ("Total", f"${nights * rate:,.2f}"),
         ],
         footer="Free cancellation until 48 hours before check-in",
+        fields=ExpectedTravel(
+            kind=TravelKind.HOTEL,
+            provider=hotel,
+            reference=ref,
+            starts_at=at(when, 15),  # "from 3:00 PM"
+            ends_at=at(when + timedelta(days=nights), 11),  # "by 11:00 AM"
+            total=money(nights * rate),
+            currency="USD",
+        ),
     )
 
 
@@ -85,19 +107,33 @@ def car_rental(fake: Faker, when: datetime) -> Doc:
     airport = fake.random_element(AIRPORTS)
     days = fake.random_int(2, 10)
     ref = _booking_ref(fake)
+    # Drawn in the same order as before, so the same seed still makes the same files.
+    driver, car = fake.name(), fake.random_element(CARS)
+    total = days * fake.random.uniform(35, 110)
+    pick_up = when.replace(second=0, microsecond=0)  # printed to the minute
+    drop_off = pick_up + timedelta(days=days)
     return Doc(
         stem=f"Car_Rental_{ref}",
         title="Your reservation",
         subtitle=company,
         rows=[
-            ("Driver", fake.name()),
+            ("Driver", driver),
             ("Reservation", ref),
-            ("Pick-up", f"{airport} airport, {when:%b %d, %Y %H:%M}"),
-            ("Drop-off", f"{airport} airport, {when + timedelta(days=days):%b %d, %Y %H:%M}"),
-            ("Car", fake.random_element(CARS)),
-            ("Estimated total", f"${days * fake.random.uniform(35, 110):,.2f}"),
+            ("Pick-up", f"{airport} airport, {pick_up:%b %d, %Y %H:%M}"),
+            ("Drop-off", f"{airport} airport, {drop_off:%b %d, %Y %H:%M}"),
+            ("Car", car),
+            ("Estimated total", f"${total:,.2f}"),
         ],
         footer="Bring your driver's licence and the card used to book",
+        fields=ExpectedTravel(
+            kind=TravelKind.CAR,
+            provider=company,
+            reference=ref,
+            starts_at=pick_up,
+            ends_at=drop_off,
+            total=money(total),
+            currency="USD",
+        ),
     )
 
 
