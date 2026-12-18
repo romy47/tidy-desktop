@@ -12,6 +12,7 @@ import pytest
 from PIL import Image
 
 from evals.datasets.fake_downloads.categories import CATEGORIES
+from evals.datasets.fake_downloads.doc_types import doc_type_for
 from evals.datasets.fake_downloads.generate import generate
 from evals.datasets.fake_downloads.types import ManifestEntry
 
@@ -37,6 +38,12 @@ def test_every_file_on_disk_has_a_label(tmp_path: Path, entries: list[ManifestEn
 
 def test_every_category_shows_up(entries: list[ManifestEntry]) -> None:
     assert {entry.category for entry in entries} == set(CATEGORIES)
+
+
+def test_every_entry_has_its_doc_type(entries: list[ManifestEntry]) -> None:
+    """Copies, scans and files inside folders too, not only top-level items."""
+    for entry in entries:
+        assert entry.doc_type == doc_type_for(entry.category), entry.path
 
 
 def test_formats_are_ones_the_category_allows(entries: list[ManifestEntry]) -> None:

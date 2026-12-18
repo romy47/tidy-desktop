@@ -13,7 +13,14 @@ from evals.datasets.fake_downloads.content import WATERMARK, Doc, doc_text
 from evals.datasets.fake_downloads.generate import generate
 from evals.datasets.fake_downloads.photos import gps_ifd, random_location
 from evals.datasets.fake_downloads.render import render_pdf, render_scanned_pdf
-from evals.datasets.fake_downloads.types import ExpectedLocation, ManifestEntry
+from evals.datasets.fake_downloads.types import (
+    DatasetName,
+    ExpectedInvoice,
+    ExpectedLocation,
+    ExpectedReceipt,
+    ManifestEntry,
+)
+from tidy_desktop.classification.types import DocumentType
 from tidy_desktop.processing_pipeline.core.types import StageContext
 from tidy_desktop.processing_pipeline.stages.exif_stage import ExifStage
 from tidy_desktop.processing_queue.types import Job
@@ -66,11 +73,47 @@ def test_documents_in_text_formats_expect_their_text(
         assert entry.expected.text.endswith(WATERMARK)
 
 
-def test_other_files_expect_nothing(generated: tuple[Path, list[ManifestEntry]]) -> None:
+def test_other_files_expect_no_text(generated: tuple[Path, list[ManifestEntry]]) -> None:
+    """An email or docx can still expect fields, but never text or EXIF to extract."""
     _, entries = generated
     for entry in entries:
-        if entry.format not in TEXT_FORMATS:
-            assert entry.expected is None, entry.path
+        if entry.format not in TEXT_FORMATS and entry.expected is not None:
+            assert entry.expected.text is None and entry.expected.photo is None, entry.path
+            assert entry.expected.fields is not None, entry.path
+
+
+FIELD_TYPES = {DocumentType.RECEIPT, DocumentType.INVOICE, DocumentType.BILL,
+               DocumentType.TRAVEL_BOOKING}  # fmt: skip
+
+
+def test_only_field_types_expect_fields(generated: tuple[Path, list[ManifestEntry]]) -> None:
+    _, entries = generated
+    for entry in entries:
+        has_fields = entry.expected is not None and entry.expected.fields is not None
+        dataset_file = entry.dataset == DatasetName.FAKE_DOWNLOADS and entry.format != "folder"
+        clutter = entry.category in ("archive", "partial_download")
+        if dataset_file and not clutter:
+            assert has_fields == (entry.doc_type in FIELD_TYPES), entry.path
+
+
+def test_expected_fields_are_printed(generated: tuple[Path, list[ManifestEntry]]) -> None:
+    """Every field value can be read off the page, so an extractor can really find it."""
+    _, entries = generated
+    checked = 0
+    for entry in entries:
+        if entry.expected is None or entry.expected.fields is None or not entry.expected.text:
+            continue
+        text, fields = squash(entry.expected.text), entry.expected.fields
+        assert f"{fields.total:,}" in text if fields.total else True, entry.path
+        if isinstance(fields, ExpectedReceipt):
+            assert fields.merchant in text and f"{fields.purchased_at:%H:%M}" in text, entry.path
+        elif isinstance(fields, ExpectedInvoice):
+            assert fields.issuer in text and fields.number in text, entry.path
+            assert f"{fields.due:%b %d, %Y}" in text, entry.path
+        else:
+            assert fields.provider in text and fields.reference in text, entry.path
+        checked += 1
+    assert checked
 
 
 def test_text_pdfs_hold_every_expected_line(generated: tuple[Path, list[ManifestEntry]]) -> None:

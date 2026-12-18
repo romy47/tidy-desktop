@@ -19,6 +19,7 @@ from evals.datasets.fake_downloads.clutter import (
     truncate_copy,
 )
 from evals.datasets.fake_downloads.content import Doc, doc_text
+from evals.datasets.fake_downloads.doc_types import doc_type_for
 from evals.datasets.fake_downloads.render import render, render_scanned_pdf
 from evals.datasets.fake_downloads.types import DatasetName, Expected, ManifestEntry
 from evals.datasets.public.download import load_cached
@@ -59,7 +60,10 @@ def generate(
     entries += make_scanned_twins(fake, out_dir, entries, scans)
     if public_dir is not None:
         entries += mix_in_public(fake, out_dir, public_dir, now)
-    return entries
+    # Every builder's entries get their right type here, so a new builder can't forget it.
+    return [
+        entry.model_copy(update={"doc_type": doc_type_for(entry.category)}) for entry in entries
+    ]
 
 
 def make_item(
@@ -77,6 +81,8 @@ def make_item(
         path = unique_path(folder / file_name(fake, fmt, when, doc.stem))
         render(doc, path, fmt, when, fake.random)
         expected = expected_text(doc, fmt)
+        if doc.fields is not None:  # an email or docx has fields even with no text to OCR
+            expected = (expected or Expected()).model_copy(update={"fields": doc.fields})
     elif "writer" in spec:
         path = unique_path(folder / file_name(fake, fmt, when, category))
         expected = spec["writer"](fake, path, fmt, when)
